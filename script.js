@@ -175,7 +175,6 @@
   }
 
   $('#loaderSkip').addEventListener('click', finishLoader);
-  $('#replayLoader').addEventListener('click', playLoader);
 
   const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   Promise.race([fontsReady, new Promise((res) => setTimeout(res, 1200))]).then(playLoader);

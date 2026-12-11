@@ -53,6 +53,7 @@
 :root[data-mode="formal"] .site-header { box-shadow: 0 1px 0 rgba(30, 42, 68, .12); }
 :root[data-mode="formal"] :is(.entry, .member-card, .award-card, .mega) { box-shadow: 0 0 0 1px rgba(30, 42, 68, .1); }
 :root[data-mode="formal"] .logo-word { letter-spacing: .16em; }
+:root[data-mode="formal"] .folder { --folder-back: var(--accent2); } /* 메뉴의 연도 폴더: 갈색 대신 코른플라워 */
 
 * { box-sizing: border-box; }
 
@@ -914,33 +915,6 @@ body:not(.is-loading) .prof-intro > :nth-child(n+6) { animation-delay: 1.05s; }
 .site-footer p { margin: 0; }
 .footer-copy { margin-top: 14px !important; font-size: .8rem; opacity: .7; }
 
-/* ───────── 데모 전용 조작판 ───────── */
-.demo-panel {
-  position: fixed;
-  left: 16px;
-  bottom: 16px;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: #1d1f1d;
-  color: #fff;
-  font-size: .8rem;
-}
-.demo-title { font-weight: 700; letter-spacing: .14em; opacity: .7; }
-.demo-btn {
-  padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, .4);
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.demo-btn:hover { background: rgba(255, 255, 255, .12); }
-
 /* ───────── 중간 너비 ───────── */
 @media (max-width: 1100px) {
   .member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -996,7 +970,6 @@ body:not(.is-loading) .prof-intro > :nth-child(n+6) { animation-delay: 1.05s; }
 /* ───────── ALBUM (Game mode): 걸어 다니는 3D 복도 (hall.js) ─────────
    크기 단위: --u = 화면을 1440×900 으로 봤을 때의 1칸 (복도 위 글자·버튼), --w = 폭을 1440 으로 봤을 때의 1칸 (사진 모음·목록).
    좁은 화면(.is-small)에서는 둘 다 1px 입니다. 값은 hall.js 가 넣습니다 */
-body.has-hall .demo-panel { display: none; }
 .hall {
   --u: 1px; --w: 1px; --hh: 100vh;
   --hk: #F7F2DE; --hk-60: rgba(247, 242, 222, .62); --hk-35: rgba(247, 242, 222, .35); --hk-15: rgba(247, 242, 222, .15);
