@@ -605,7 +605,7 @@
   }
 
   function renderAlbum(root) {
-    if (isFormal()) { albumSide.render(root); return; } // Formal mode: 행사 목록 사이드바 + 사진 보기
+    if (isFormal()) { albumDesk.render(root); return; } // Formal mode: 연도 폴더 → 행사 포스트잇 → 사진 더미
     window.albumHall.mount(); // Game mode: 걸어 다니는 3D 복도 (hall.js)
   }
 
@@ -638,157 +638,402 @@
     },
   });
 
-  /* ───────── 앨범 (Formal mode): Sidebar collapse (designbookmark) ─────────
-     왼쪽 사이드바에 행사 목록이 있고, 고른 행사의 사진이 오른쪽에 나옵니다. 사이드바는 화살표를 누르면 작은 사진만 남는 줄로 접힙니다.
-     원본과 같은 스프링을 씁니다: 폭(260, 24) · 화살표 뒤집기(300, 22) · 강조 칸(380, 28) · 이름표마다(300, 26).
-     이름표는 열릴 때 위에서부터 0.04초 간격으로 들어오고, 닫힐 때는 한꺼번에 사라집니다. */
-  const albumSide = (() => {
-    const EVENTS = DATA.album.flatMap((y) => y.events.map((ev) => ({ ev, year: String(y.year), photos: ev.photos || [] })));
-    const OPEN = 280;  // 펼친 폭
-    const CLOSED = 64; // 접은 폭
-    const W = S(OPEN, 260, 24);
-    const R = S(0, 300, 22);
-    const Y = S(0, 380, 28);
-    const narrow = window.matchMedia('(max-width: 700px)');
-    let st = null;  // 지금 화면에 그려진 앨범 (다른 페이지로 가면 null)
-    let sel = 0;    // 고른 행사
-    let open = true;
+  /* ───────── 앨범 (Formal mode): 연도 폴더 → 행사 포스트잇 → 사진 더미 ─────────
+     1) 연도마다 폴더가 하나 있고, 그 안에 행사 제목을 적은 포스트잇이 꽂혀 있습니다. 마우스를 올리면 뚜껑이 젖혀지고 포스트잇이 펼쳐집니다
+        (beUI 의 Project Folder 와 같은 치수·각도입니다)
+     2) 폴더를 누르면 포스트잇이 화면 가운데로 날아와 크게 놓입니다
+     3) 포스트잇(행사)을 누르면 그 한 장만 남고 나머지는 왼쪽으로 밀려 나간 뒤, 그 행사의 사진이 한 더미로 나타납니다
+        맨 앞 사진을 누르거나 끌어서 던지면 맨 뒤로 가고 다음 사진이 앞으로 옵니다 (Bencho 의 Card swap 과 같은 방식).
+        ← → 키, 화살표 버튼, 아래의 작은 사진으로도 넘길 수 있습니다
+     Esc 를 누르면 한 단계씩 돌아갑니다. 사진과 글은 data.js 의 album 에서 그대로 가져옵니다 */
+  const albumDesk = (() => {
+    const TINTS = ['#DCE5F3', '#FBE3BD', '#C9D8F0', '#FFF1D6', '#E7ECF6']; // 포스트잇 색
+    const MINI = 0.58; // 폴더 안의 포스트잇은 큰 포스트잇을 이만큼 줄인 것입니다
+    let ti = 0;
+    const YEARS = DATA.album.map((y) => ({
+      year: String(y.year),
+      events: y.events.map((ev) => ({ ev, photos: ev.photos || [], tint: TINTS[ti++ % TINTS.length] })),
+    })).filter((y) => y.events.length);
+    const pad = (n) => String(n).padStart(2, '0');
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const thumbUrl = (src) => src.replace('photos/album/', 'photos/album-thumbs/').replace(/\.\w+$/, '.jpg');
+    const center = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
-    function setOpen(o, instant) {
-      open = o;
-      W.t = o ? OPEN : CLOSED;
-      R.t = o ? 0 : 1;
-      if (instant) { W.x = W.t; W.v = 0; R.x = R.t; R.v = 0; }
-      if (!st) return;
-      st.col.setAttribute('aria-expanded', String(o));
-      st.col.setAttribute('aria-label', o ? 'Collapse event list' : 'Expand event list');
-      st.side.classList.toggle('is-open', o);
-      st.labels.forEach((l, i) => {
-        if (instant) { l.s.t = o ? 1 : 0; l.s.x = l.s.t; l.s.v = 0; }
-        else if (o) after(0.06 + i * 0.04, () => { if (open) l.s.t = 1; });
-        else l.s.t = 0;
-      });
-    }
+    let page = null; // 앨범 페이지에 그려진 폴더들
+    let ov = null;   // 열려 있는 폴더 (화면을 덮는 창)
 
-    function show(k) {
-      const e = EVENTS[sel];
-      const n = e.photos.length;
-      if (!st || !n) return;
-      st.photo = ((k % n) + n) % n;
-      const img = h('img', { class: 'alb-photo', src: e.photos[st.photo], alt: e.ev.title, draggable: 'false' });
-      const old = st.stage.querySelector('.alb-photo.is-on');
-      st.stage.prepend(img);
-      void img.offsetWidth;
-      img.classList.add('is-on');
-      if (old) { old.classList.remove('is-on'); setTimeout(() => old.remove(), 400); }
-      st.count.textContent = `${String(st.photo + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
-      st.thumbs.forEach((b, i) => b.classList.toggle('on', i === st.photo));
-    }
+    // 포스트잇 한 장: 날짜, 행사 제목, 사진 수
+    const note = (e, tag) => h(tag || 'span', { class: 'nt', style: `--tint:${e.tint}` },
+      h('span', { class: 'nt-date', text: e.ev.date }),
+      h('span', { class: 'nt-title', text: e.ev.title }),
+      h('span', { class: 'nt-count', text: plural(e.photos.length, 'photo') }));
 
-    function pick(i, instant) {
-      sel = i;
-      if (!st) return;
-      const e = EVENTS[i];
-      st.items.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', String(k === i)); });
-      st.date.textContent = e.ev.date;
-      st.title.textContent = e.ev.title;
-      st.lines.replaceChildren(...(e.ev.lines || []).map((t) => h('p', { text: t })));
-      st.stage.querySelectorAll('.alb-photo').forEach((p) => p.remove());
-      st.thumbs = e.photos.map((src, k) => {
-        const b = h('button', { type: 'button', class: 'alb-tb', 'aria-label': `Photo ${k + 1}` },
-          thumbImg(src));
-        b.addEventListener('click', () => show(k));
-        return b;
-      });
-      st.thumbBox.replaceChildren(...st.thumbs);
-      st.nav.forEach((b) => { b.hidden = e.photos.length < 2; });
-      show(0);
-      // 행사가 바뀌면 제목과 사진이 다시 떠오릅니다
-      st.main.classList.remove('is-in'); void st.main.offsetWidth; st.main.classList.add('is-in');
-      Y.t = st.items[i].offsetTop;
-      if (instant) { Y.x = Y.t; Y.v = 0; }
+    // 폴더 안에서 포스트잇이 펼쳐지는 자리
+    function fan(i, n) {
+      const off = i - (n - 1) / 2, d = Math.abs(off);
+      return {
+        x: off * 52, y: 8 - Math.max(0, 2 - d) * 9, r: off * 6,
+        s: d <= 0.5 ? 1.03 : d <= 1.5 ? 0.95 : 0.88,
+        o: d <= 0.5 ? 1 : d <= 1.5 ? 0.82 : 0.62,
+        z: 10 - Math.round(d),
+      };
     }
 
     function render(root) {
-      const labels = [];
-      const lb = (cls, ...kids) => {
-        const el = h('span', { class: `lb ${cls}` }, ...kids);
-        labels.push({ el, s: S(1, 300, 26) });
-        return el;
-      };
-      const col = h('button', { type: 'button', class: 'alb-col' });
-      col.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>';
-      const top = h('div', { class: 'alb-top' }, lb('alb-brand', 'ALBUM'), col);
-      const hl = h('span', { class: 'alb-hl', 'aria-hidden': 'true' });
-      const list = h('div', { class: 'alb-list' }, hl);
-      const items = [];
-      let year = '';
-      EVENTS.forEach((e, i) => {
-        if (e.year !== year) { year = e.year; list.append(h('p', { class: 'alb-year' }, lb('', year))); }
-        const b = h('button', { type: 'button', class: 'alb-it', title: e.ev.title },
-          h('span', { class: 'alb-th' }, e.photos[0] ? thumbImg(e.photos[0]) : null),
-          lb('alb-txt', h('span', { class: 'alb-t', text: e.ev.title }), h('span', { class: 'alb-d', text: e.ev.date })));
-        b.addEventListener('click', () => { pick(i); if (narrow.matches && open) setOpen(false); });
-        items.push(b);
-        list.append(b);
+      const folders = new Map();
+      const row = h('div', { class: 'pf-row' });
+      YEARS.forEach((y) => {
+        const shown = y.events.slice(0, 5);
+        const minis = shown.map((e, i) => {
+          const f = fan(i, shown.length);
+          const el = h('span', {
+            class: 'pf-note',
+            style: `--x0:${f.x}px;--y0:${f.y}px;--r0:${f.r}deg;--s0:${f.s};--o0:${f.o};--x1:${(f.x * 1.4).toFixed(1)}px;--y1:${f.y - 8}px;--r1:${(f.r * 1.3).toFixed(1)}deg;--s1:${(f.s * 1.02).toFixed(3)};--o1:${Math.min(1, f.o + 0.18)};z-index:${f.z}`,
+          }, note(e));
+          return { el, f };
+        });
+        const photos = y.events.reduce((s, e) => s + e.photos.length, 0);
+        const btn = h('button', { type: 'button', class: 'pf', 'aria-haspopup': 'dialog', 'aria-label': `${y.year} album, ${plural(y.events.length, 'event')}` },
+          h('span', { class: 'pf-back' }),
+          h('span', { class: 'pf-files' }, minis.map((m) => m.el)),
+          h('span', { class: 'pf-lid' },
+            h('span', { class: 'pf-title', text: y.year }),
+            h('span', { class: 'pf-meta' }, h('span', { text: plural(y.events.length, 'event') }), h('span', { text: plural(photos, 'photo') }))));
+        const fo = { y, btn, minis, hover: false, focus: false };
+        const sync = () => btn.classList.toggle('is-open', fo.hover || fo.focus || Boolean(ov && ov.fo === fo));
+        fo.sync = sync;
+        btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { fo.hover = true; sync(); } });
+        btn.addEventListener('pointerleave', () => { fo.hover = false; sync(); });
+        btn.addEventListener('focus', () => { fo.focus = true; sync(); });
+        btn.addEventListener('blur', () => { fo.focus = false; sync(); });
+        btn.addEventListener('click', () => expand(y.year));
+        folders.set(y.year, fo);
+        row.append(btn);
       });
-      const side = h('aside', { class: 'alb-side', 'aria-label': 'Events' }, top, list);
-
-      const date = h('p', { class: 'alb-date' });
-      const title = h('h1', { class: 'alb-title' });
-      const lines = h('div', { class: 'alb-lines' });
-      const count = h('span', { class: 'alb-count' });
-      const prev = h('button', { type: 'button', class: 'alb-nav alb-prev', 'aria-label': 'Previous photo', text: '←' });
-      const next = h('button', { type: 'button', class: 'alb-nav alb-next', 'aria-label': 'Next photo', text: '→' });
-      const stage = h('div', { class: 'alb-stage', tabindex: '0', 'aria-label': 'Photos. Use the arrow keys to browse.' }, prev, next, count);
-      const thumbBox = h('div', { class: 'alb-thumbs' });
-      const main = h('section', { class: 'alb-main' }, h('header', { class: 'alb-head' }, date, title, lines), stage, thumbBox);
-
-      prev.addEventListener('click', () => show(st.photo - 1));
-      next.addEventListener('click', () => show(st.photo + 1));
-      main.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowLeft') { show(st.photo - 1); e.preventDefault(); }
-        if (e.key === 'ArrowRight') { show(st.photo + 1); e.preventDefault(); }
-      });
-      col.addEventListener('click', () => setOpen(!open));
-
-      root.append(h('div', { class: 'alb' }, h('div', { class: 'alb-rail' }, side), main));
-      st = { side, col, hl, items, labels, main, date, title, lines, count, stage, thumbBox, thumbs: [], nav: [prev, next], photo: 0 };
-      setOpen(!narrow.matches, true); // 좁은 화면에서는 접힌 채로 시작합니다
-      pick(sel, true);
+      root.append(pageHead('', 'Album'), h('p', { class: 'pf-hint', text: 'Open a year, then pick an event.' }), row);
+      page = { folders };
     }
 
-    // #/album/2026 → 그 해의 첫 행사
-    function goYear(year) {
-      const i = EVENTS.findIndex((e) => e.year === String(year));
-      if (i < 0) return false;
-      if (EVENTS[sel].year !== String(year)) pick(i);
+    /* ── 2) 폴더 열기: 포스트잇이 폴더에서 날아와 크게 놓입니다 ── */
+    function expand(year) {
+      const fo = page && page.folders.get(String(year));
+      if (!fo) return false;
+      if (ov) { if (ov.fo === fo) return true; destroy(true); }
+      const y = fo.y;
+      const photos = y.events.reduce((s, e) => s + e.photos.length, 0);
+      const notes = y.events.map((e, i) => {
+        const b = note(e, 'button');
+        b.type = 'button';
+        b.classList.add('pfo-note');
+        b.addEventListener('click', () => pick(i));
+        return b;
+      });
+      const el = {
+        scrim: h('button', { type: 'button', class: 'pfo-scrim', tabindex: '-1', 'aria-label': 'Close' }),
+        title: h('h2', { class: 'pfo-title', id: 'pfoTitle', text: y.year }),
+        sub: h('p', { class: 'pfo-sub', text: `${plural(y.events.length, 'event')} · ${plural(photos, 'photo')}` }),
+        back: h('button', { type: 'button', class: 'pfo-back', hidden: 'hidden', text: '← All events' }),
+        x: h('button', { type: 'button', class: 'pfo-x', 'aria-label': `Close ${y.year}`, text: '✕' }),
+        grid: h('div', { class: 'pfo-grid' }, notes),
+        slot: h('div', { class: 'pfo-slot' }),
+        lines: h('div', { class: 'pfo-lines' }),
+        box: h('div', { class: 'csw-box' }),
+        count: h('span', { class: 'csw-count' }),
+        prev: h('button', { type: 'button', class: 'csw-nav', 'aria-label': 'Previous photo', text: '←' }),
+        next: h('button', { type: 'button', class: 'csw-nav', 'aria-label': 'Next photo', text: '→' }),
+        thumbs: h('div', { class: 'csw-thumbs' }),
+      };
+      el.stage = h('div', { class: 'csw' }, el.box);
+      el.view = h('div', { class: 'pfo-view' }, el.stage, h('div', { class: 'csw-bar' }, el.prev, el.count, el.next), el.thumbs);
+      el.detail = h('div', { class: 'pfo-detail', hidden: 'hidden' }, h('aside', { class: 'pfo-side' }, el.slot, el.lines), el.view);
+      el.body = h('div', { class: 'pfo-body' }, el.grid, el.detail);
+      el.panel = h('div', { class: 'pfo-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pfoTitle' },
+        h('header', { class: 'pfo-head' }, h('div', null, el.title, el.sub), h('div', { class: 'pfo-actions' }, el.back, el.x)), el.body);
+      el.root = h('div', { class: 'pfo' }, el.scrim, el.panel);
+
+      const ac = new AbortController();
+      const others = [...document.body.children].filter((n) => !n.inert);
+      ov = { fo, y, el, notes, mode: 'events', busy: false, sel: -1, ac, others, cards: [], order: [], step: { x: 34, y: 26, z: 70 }, drag: null };
+      const me = ov;
+      fo.sync();
+      fo.btn.classList.add('is-expanded');
+      others.forEach((n) => { n.inert = true; }); // 창이 열려 있는 동안 뒤의 페이지는 쓸 수 없습니다
+      document.body.append(el.root);
+      document.body.classList.add('is-locked');
+
+      // 날아오기: 큰 포스트잇을 폴더 안 작은 포스트잇 자리에 겹쳐 놓았다가 제자리로 보냅니다
+      if (!reduceMotion) {
+        notes.forEach((b, i) => {
+          const m = fo.minis[i];
+          const from = center(m ? m.el : fo.btn), to = center(b);
+          b.style.transition = 'none';
+          b.style.transform = `translate(${(from[0] - to[0]).toFixed(1)}px, ${(from[1] - to[1]).toFixed(1)}px) rotate(${m ? (m.f.r * 1.3).toFixed(1) : 0}deg) scale(${(MINI * (m ? m.f.s : 0.8)).toFixed(3)})`;
+          if (!m) b.style.opacity = '0';
+        });
+        void el.root.offsetWidth;
+        notes.forEach((b, i) => { b.style.transition = ''; b.style.transitionDelay = `${i * 40}ms`; b.style.transform = ''; b.style.opacity = ''; });
+        setTimeout(() => { if (ov === me) notes.forEach((b) => { b.style.transitionDelay = ''; }); }, 900);
+      }
+      el.root.classList.add('is-in');
+
+      el.scrim.addEventListener('click', close, ac);
+      el.x.addEventListener('click', close, ac);
+      el.back.addEventListener('click', back, ac);
+      el.prev.addEventListener('click', () => turn(-1), ac);
+      el.next.addEventListener('click', () => turn(1), ac);
+      document.addEventListener('keydown', (e) => {
+        if (ov !== me || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === 'Escape') { e.preventDefault(); if (ov.mode === 'photos') back(); else close(); }
+        if (ov.mode !== 'photos') return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); turn(1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); turn(-1); }
+      }, ac);
+      window.addEventListener('resize', () => { if (ov === me && ov.mode === 'photos') { sizeStack(); apply(); } }, ac);
+      el.x.focus({ preventScroll: true });
       return true;
     }
 
-    Motion.register({
-      frame(dt) {
-        if (!st) return;
-        step(W, dt); step(R, dt); step(Y, dt);
-        st.labels.forEach((l) => step(l.s, dt));
-      },
-      render() {
-        if (!st) return;
-        if (!st.side.isConnected) { st = null; return; }
-        st.side.style.width = `${W.x.toFixed(2)}px`;
-        st.col.firstElementChild.style.transform = `rotate(${(180 * R.x).toFixed(2)}deg)`;
-        st.col.style.right = `${(clamp(R.x, 0, 1) * 4).toFixed(2)}px`; // 접히면 화살표가 줄 가운데로 옵니다
-        st.labels.forEach((l) => {
-          const o = clamp(l.s.x, 0, 1);
-          l.el.style.opacity = o.toFixed(3);
-          l.el.style.transform = `translateX(${((1 - o) * -10).toFixed(2)}px)`;
-        });
-        Y.t = st.items[sel].offsetTop;
-        st.hl.style.transform = `translateY(${Y.x.toFixed(2)}px)`;
-      },
-    });
+    /* ── 3) 행사 고르기: 고른 포스트잇만 남고 나머지는 왼쪽으로 빠집니다 ── */
+    function pick(i) {
+      if (!ov || ov.busy || ov.mode !== 'events') return;
+      const me = ov, { el, notes } = ov;
+      ov.busy = true;
+      ov.sel = i;
+      const chosen = notes[i];
+      chosen.classList.add('is-picked');
+      let k = 0;
+      notes.forEach((b, j) => { if (j !== i) { b.style.transitionDelay = `${k++ * 45}ms`; b.classList.add('is-out'); } });
+      setTimeout(() => {
+        if (ov !== me) return;
+        const e = ov.y.events[i];
+        const from = chosen.getBoundingClientRect();
+        el.grid.hidden = true;
+        el.detail.hidden = false;
+        el.back.hidden = false;
+        el.slot.append(chosen);
+        el.lines.replaceChildren(...(e.ev.lines || []).map((t) => h('p', { text: t })));
+        el.sub.textContent = e.ev.title;
+        buildStack(e);
+        flip(chosen, from);
+        ov.mode = 'photos';
+        el.root.classList.add('is-photos');
+        setTimeout(() => { if (ov === me) ov.busy = false; }, 500);
+      }, reduceMotion ? 0 : 380 + (notes.length - 2) * 45);
+    }
 
-    return { render, goYear };
+    // 사진 더미에서 포스트잇 목록으로 돌아갑니다
+    function back() {
+      if (!ov || ov.busy || ov.mode !== 'photos') return;
+      const me = ov, { el, notes } = ov;
+      ov.busy = true;
+      el.root.classList.remove('is-photos');
+      el.detail.classList.add('is-leaving');
+      setTimeout(() => {
+        if (ov !== me) return;
+        const chosen = notes[ov.sel];
+        const from = chosen.getBoundingClientRect();
+        el.detail.hidden = true;
+        el.detail.classList.remove('is-leaving');
+        el.back.hidden = true;
+        el.grid.hidden = false;
+        el.grid.insertBefore(chosen, el.grid.children[ov.sel] || null);
+        const photos = ov.y.events.reduce((s, e) => s + e.photos.length, 0);
+        el.sub.textContent = `${plural(ov.y.events.length, 'event')} · ${plural(photos, 'photo')}`;
+        el.box.replaceChildren();
+        el.thumbs.replaceChildren();
+        ov.cards = [];
+        flip(chosen, from);
+        chosen.classList.remove('is-picked');
+        let k = 0;
+        notes.forEach((b, j) => { if (j !== ov.sel) { b.style.transitionDelay = `${k++ * 45}ms`; b.classList.remove('is-out'); } });
+        ov.mode = 'events';
+        ov.sel = -1;
+        setTimeout(() => { if (ov === me) { ov.busy = false; notes.forEach((b) => { b.style.transitionDelay = ''; }); chosen.focus({ preventScroll: true }); } }, 520);
+      }, reduceMotion ? 0 : 200);
+    }
+
+    // 자리를 옮긴 요소가 예전 자리에서부터 미끄러져 오게 합니다
+    function flip(node, from) {
+      if (reduceMotion) return;
+      const to = node.getBoundingClientRect();
+      node.style.transition = 'none';
+      node.style.transitionDelay = '';
+      node.style.transform = `translate(${(from.left - to.left).toFixed(1)}px, ${(from.top - to.top).toFixed(1)}px) scale(${(from.width / Math.max(to.width, 1)).toFixed(4)})`;
+      void node.offsetWidth;
+      node.style.transition = '';
+      node.style.transform = '';
+    }
+
+    /* ── 사진 더미 (card swap): 순서만 기억하고, 순서가 곧 자리입니다 ── */
+    const slot = (k) => `translate3d(${(k * ov.step.x).toFixed(1)}px, ${(-k * ov.step.y).toFixed(1)}px, ${(-k * ov.step.z).toFixed(1)}px) skewY(${k ? 6 : 0}deg)`;
+
+    function buildStack(e) {
+      const me = ov, { el } = ov;
+      const n = e.photos.length;
+      ov.order = e.photos.map((_, k) => k);
+      ov.cards = e.photos.map((src, k) => {
+        const img = h('img', { class: 'csw-img', alt: `${e.ev.title}, photo ${k + 1}`, draggable: 'false', decoding: 'async' });
+        const card = h('div', { class: 'csw-card is-pre' }, img);
+        img.addEventListener('load', () => {
+          if (img.naturalWidth) card.style.setProperty('--a', clamp(img.naturalWidth / img.naturalHeight, 0.56, 1.78).toFixed(4));
+        });
+        img.addEventListener('error', () => { if (!card.dataset.full) { card.dataset.full = '1'; img.src = src; } });
+        img.src = thumbUrl(src); // 작은 사진을 먼저 보여 주고, 앞쪽으로 오면 원본으로 바꿉니다
+        card.addEventListener('pointerdown', (ev) => grab(ev, k));
+        return card;
+      });
+      el.box.replaceChildren(...ov.cards);
+      el.thumbs.replaceChildren(...e.photos.map((src, k) => {
+        const b = h('button', { type: 'button', class: 'csw-tb', 'aria-label': `Photo ${k + 1} of ${n}` }, thumbImg(src));
+        b.addEventListener('click', () => show(k));
+        return b;
+      }));
+      [el.prev, el.next].forEach((b) => { b.hidden = n < 2; });
+      sizeStack();
+      apply();
+      // 뒤에 있는 사진부터 한 장씩 들어옵니다
+      const V = Math.min(n, 4);
+      ov.cards.forEach((card, i) => {
+        const k = ov.order.indexOf(i);
+        setTimeout(() => { if (ov === me) card.classList.remove('is-pre'); }, reduceMotion ? 0 : 260 + Math.max(0, V - 1 - k) * 90);
+      });
+    }
+
+    // 화면에 맞춰 사진 크기를 정합니다 (긴 변 = --L)
+    function sizeStack() {
+      const { el } = ov;
+      const availW = el.view.clientWidth, availH = el.body.clientHeight - 150;
+      let L = clamp(Math.min(availH - 100, availW - 130), 200, 580);
+      const f = clamp(L / 330, 1, 1.5);
+      ov.step = { x: Math.min(34 * f, availW * 0.07), y: 26 * f, z: 70 * f }; // 좁은 화면에서는 옆으로 덜 밀어 사진을 더 크게 보여 줍니다
+      L = clamp(Math.min(availH - 3 * ov.step.y, availW - 3 * ov.step.x), 200, 580);
+      el.stage.style.setProperty('--L', `${Math.round(L)}px`);
+      el.stage.style.setProperty('--sx', `${(3 * ov.step.x).toFixed(0)}px`);
+      el.stage.style.setProperty('--sy', `${(3 * ov.step.y).toFixed(0)}px`);
+    }
+
+    function upgrade(i) {
+      const card = ov.cards[i], src = ov.y.events[ov.sel].photos[i];
+      if (card.dataset.full) return;
+      card.dataset.full = '1';
+      const im = new Image();
+      im.onload = () => { card.firstElementChild.src = src; };
+      im.src = src;
+    }
+
+    function apply() {
+      const { el, cards, order } = ov;
+      const n = cards.length, V = Math.min(n, 4);
+      cards.forEach((card, i) => {
+        const k = order.indexOf(i);
+        card.style.zIndex = String(n - k);
+        card.style.transform = slot(Math.min(k, V - 1));
+        card.style.opacity = k < V ? '1' : '0';
+        card.classList.toggle('is-front', k === 0);
+        if (k <= V || k === n - 1) upgrade(i);
+      });
+      const cur = order[0];
+      el.count.textContent = `${pad(cur + 1)} / ${pad(n)}`;
+      [...el.thumbs.children].forEach((b, k) => {
+        b.classList.toggle('on', k === cur);
+        if (k === cur && el.thumbs.scrollWidth > el.thumbs.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+    }
+    // 다음 사진: 맨 앞 사진이 맨 뒤로 갑니다. 이전 사진: 맨 뒤 사진이 앞으로 옵니다
+    function turn(dir) {
+      if (!ov || ov.mode !== 'photos' || ov.order.length < 2) return;
+      const o = ov.order;
+      ov.order = dir > 0 ? [...o.slice(1), o[0]] : [o[o.length - 1], ...o.slice(0, -1)];
+      apply();
+    }
+    function show(i) {
+      if (!ov || ov.mode !== 'photos') return;
+      const at = ov.order.indexOf(i);
+      ov.order = [...ov.order.slice(at), ...ov.order.slice(0, at)];
+      apply();
+    }
+
+    // 맨 앞 사진을 끌기: 멀리 끌거나 빠르게 던지면 뒤로 가고, 아니면 제자리로 돌아옵니다
+    function grab(ev, i) {
+      if (!ov || ev.button || ov.order[0] !== i || ov.drag || ov.cards[i].classList.contains('is-pre')) return;
+      const me = ov, card = ov.cards[i];
+      const d = ov.drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: 0, dy: 0, t: performance.now() };
+      try { card.setPointerCapture(ev.pointerId); } catch (err) { /* 잡을 수 없으면 그냥 둡니다 */ }
+      const rub = (v) => 160 * Math.tanh(v / 160);
+      const mv = (e) => {
+        if (e.pointerId !== d.id || ov !== me) return;
+        d.dx = e.clientX - d.x; d.dy = e.clientY - d.y;
+        if (Math.hypot(d.dx, d.dy) < 4) return;
+        const x = rub(d.dx), y = rub(d.dy);
+        card.style.transition = 'none';
+        card.style.transform = `${slot(0)} translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(x * 0.05).toFixed(2)}deg)`;
+      };
+      const up = (e) => {
+        if (e.pointerId !== d.id) return;
+        card.removeEventListener('pointermove', mv);
+        card.removeEventListener('pointerup', up);
+        card.removeEventListener('pointercancel', up);
+        if (ov !== me) return;
+        ov.drag = null;
+        card.style.transition = '';
+        const far = Math.hypot(d.dx, d.dy);
+        const quick = far / Math.max(1, performance.now() - d.t) > 0.6;
+        if (e.type !== 'pointercancel' && (far < 6 || far > 70 || (quick && far > 24))) turn(1); else apply();
+      };
+      card.addEventListener('pointermove', mv);
+      card.addEventListener('pointerup', up);
+      card.addEventListener('pointercancel', up);
+    }
+
+    /* ── 닫기 ── */
+    function close() {
+      if (!ov || ov.closing) return;
+      const me = ov, { el, notes, fo } = ov;
+      ov.closing = true;
+      el.root.classList.remove('is-in');
+      if (ov.mode === 'events' && !reduceMotion) { // 포스트잇이 폴더로 날아 돌아갑니다
+        notes.forEach((b, i) => {
+          const m = fo.minis[i];
+          const from = center(m ? m.el : fo.btn), to = center(b);
+          b.style.transitionDelay = `${i * 25}ms`;
+          b.style.transform = `translate(${(from[0] - to[0]).toFixed(1)}px, ${(from[1] - to[1]).toFixed(1)}px) rotate(${m ? (m.f.r * 1.3).toFixed(1) : 0}deg) scale(${(MINI * (m ? m.f.s : 0.8)).toFixed(3)})`;
+          if (!m) b.style.opacity = '0';
+        });
+      } else {
+        el.root.classList.add('is-fading');
+      }
+      setTimeout(() => { if (ov === me) destroy(false); }, reduceMotion ? 0 : ov.mode === 'events' ? 520 : 240);
+    }
+
+    function destroy(silent) {
+      if (!ov) return;
+      const { el, fo, ac, others } = ov;
+      ov = null;
+      ac.abort();
+      el.root.remove();
+      others.forEach((n) => { n.inert = false; });
+      document.body.classList.remove('is-locked');
+      fo.btn.classList.remove('is-expanded');
+      fo.sync();
+      if (silent) return;
+      if (/^#\/?album\/./.test(location.hash)) history.replaceState(null, '', '#/album');
+      fo.focus = false;
+      fo.btn.focus({ preventScroll: true });
+      fo.focus = false; // 닫고 돌아온 폴더는 다시 펼쳐 두지 않습니다
+      fo.sync();
+    }
+
+    return {
+      render,
+      // #/album/2026 → 그 해 폴더를 엽니다
+      goYear(year) {
+        if (!page || !page.folders.has(String(year))) return false;
+        if (ov && ov.fo === page.folders.get(String(year))) return true;
+        requestAnimationFrame(() => expand(year));
+        return true;
+      },
+      unmount() { destroy(true); page = null; },
+    };
   })();
 
   /* ───────── 스크롤 강조 ─────────
@@ -870,6 +1115,7 @@
       homeView.hidden = Boolean(route);
       pageView.hidden = !route;
       window.albumHall.unmount(); // 3D 복도가 열려 있었다면 닫습니다
+      albumDesk.unmount(); // 열려 있던 폴더 창도 닫습니다
       pageView.replaceChildren();
       if (route) {
         pageView.className = `view page-view page-${key}`;
@@ -886,9 +1132,9 @@
       window.scrollTo(0, 0);
     }
 
-    // #/album/2026 처럼 연도가 붙으면: Formal mode는 그 해의 첫 행사를 고르고, Game mode는 복도에서 그 해 사진 앞으로 걸어갑니다
+    // #/album/2026 처럼 연도가 붙으면: Formal mode는 그 해 폴더를 열고, Game mode는 복도에서 그 해 사진 앞으로 걸어갑니다
     if (key === 'album' && parts[1]) {
-      const ok = isFormal() ? albumSide.goYear(parts[1]) : window.albumHall.goYear(parts[1]);
+      const ok = isFormal() ? albumDesk.goYear(parts[1]) : window.albumHall.goYear(parts[1]);
       if (!ok) location.replace('#/album');
     }
   }
