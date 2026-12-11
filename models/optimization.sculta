@@ -1,0 +1,22 @@
+m = 0.2
+z1 = 12
+z2 = 24
+h = 0.5
+cd = m * (z1 + z2) / 2
+
+def ring(n, r, z=0) = [(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), z) for i in range(n)]
+
+_hole = cyl(0.32, h + 1)
+pinion = gear(z1, module=m, h=h, bore=0.28, z0=0)
+  | mat("amber", color=(0.94, 0.66, 0.29), metallic=0.85, roughness=0.3)
+wheel = gear(z2, module=m, h=h, bore=0.4, z0=0)
+  | cut(_hole, at=ring(6, 1.35, h / 2))
+  | rot(0, 0, 180 / z2)
+  | move(cd, 0, 0)
+  | mat("blue_steel", color=(0.31, 0.435, 0.66), metallic=0.85, roughness=0.3)
+plate = box(8.8, 6.2, 0.3, at=(2.4, 0, -0.27))
+  | bevel(vertical, 0.9, segs=5)
+  | mat("plate", color=(0.86, 0.90, 0.953), metallic=0.1, roughness=0.5)
+pins = cyl(0.26, 0.86, z0=-0.12, at=[(0, 0, 0)])
+  | add(cyl(0.38, 0.86, z0=-0.12, at=(cd, 0, 0)))
+  | mat("steel", color=(0.72, 0.76, 0.82), metallic=0.95, roughness=0.22)

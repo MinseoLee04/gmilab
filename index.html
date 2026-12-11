@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GMILAB | Game and Machine Intelligence Lab</title>
+  <!-- 3D(three.js)를 쓰는 곳: 홈의 주제 모형(stage.js)과 Game mode 앨범 복도(hall.js). 필요할 때만 내려받습니다 -->
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400..700&display=swap">
+  <!-- 한글 글꼴: Formal mode는 Pretendard, Game mode는 Neo둥근모 (style.css 맨 위). 둘 다 눈누(noonnu.cc)에 실린 SIL OFL 무료 글꼴입니다 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 화면이 그려지기 전에 모드를 정합니다: 처음에는 formal, 스위치로 game을 고른 적이 있으면 game -->
+  <script>
+    (function () {
+      var mode = 'formal';
+      try { if (localStorage.getItem('gmilab-mode') === 'game') mode = 'game'; } catch (e) {}
+      document.documentElement.dataset.mode = mode;
+      document.documentElement.dataset.icons = 'flat'; // Formal mode의 그림: 플랫 벡터
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=20261212">
+</head>
+<body class="is-loading">
+
+  <!-- 캐릭터 도안은 script.js가 .chomper 자리마다 넣습니다 -->
+
+  <!-- 로딩 화면 -->
+  <div class="loader" id="loader" role="status" aria-label="Loading">
+    <div class="loader-stage" id="loaderStage">
+      <div class="loader-chomper" id="loaderChomper">
+        <svg class="chomper is-chomping" viewBox="0 -2 16 18" aria-hidden="true"></svg>
+      </div>
+      <div class="loader-word" id="loaderWord" aria-hidden="true">
+        <span>G</span><span>M</span><span>I</span><span>L</span><span>A</span><span>B</span>
+      </div>
+    </div>
+    <!-- Formal mode 로딩: 글씨가 원을 그리며 돕니다 -->
+    <div class="loader-ring" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <defs><path id="ringPath" d="M100 100m-80 0a80 80 0 1 1 160 0a80 80 0 1 1-160 0"/></defs>
+        <text class="ring-text"><textPath href="#ringPath" textLength="496" lengthAdjust="spacing">GAME AND MACHINE INTELLIGENCE LAB · LOADING · </textPath></text>
+      </svg>
+      <span class="ring-center">GMILAB</span>
+    </div>
+    <button class="loader-skip" id="loaderSkip" type="button">Skip</button>
+  </div>
+
+  <!-- 상단 메뉴바 -->
+  <header class="site-header">
+    <a class="logo" href="#/" aria-label="GMILAB home">
+      <svg class="chomper logo-chomper" viewBox="0 -2 16 18" aria-hidden="true"></svg>
+      <span class="logo-word">GMILAB</span>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      <ul class="nav-list">
+        <li class="nav-item"><a class="nav-link" href="#/" data-route="" data-text="HOME"><span>HOME</span></a></li>
+        <li class="nav-item has-menu" id="membersItem">
+          <a class="nav-link" href="#/members" data-route="members" data-text="MEMBERS" aria-haspopup="true"><span>MEMBERS</span></a>
+          <div class="mega" id="membersMenu">
+            <a class="mega-item" href="#/professor" style="--i:0">
+              <span class="mega-icon" aria-hidden="true" data-px="professor"></span>
+              <span class="mega-label">PROFESSOR</span>
+            </a>
+            <a class="mega-item" href="#/students" style="--i:1">
+              <span class="mega-icon" aria-hidden="true" data-px="students"></span>
+              <span class="mega-label">STUDENTS</span>
+            </a>
+            <a class="mega-item" href="#/alumni" style="--i:2">
+              <span class="mega-icon" aria-hidden="true" data-px="cap"></span>
+              <span class="mega-label">ALUMNI</span>
+            </a>
+          </div>
+        </li>
+        <li class="nav-item has-menu">
+          <a class="nav-link" href="#/publication" data-route="publication" data-text="PUBLICATION" aria-haspopup="true"><span>PUBLICATION</span></a>
+          <div class="mega">
+            <a class="mega-item" href="#/publication/journal" style="--i:0">
+              <span class="mega-icon" aria-hidden="true" data-px="journal"></span>
+              <span class="mega-label">JOURNAL</span>
+            </a>
+            <a class="mega-item" href="#/publication/conference" style="--i:1">
+              <span class="mega-icon" aria-hidden="true" data-px="talk"></span>
+              <span class="mega-label">CONFERENCE</span>
+            </a>
+          </div>
+        </li>
+        <li class="nav-item has-menu">
+          <a class="nav-link" href="#/project" data-route="project" data-text="PROJECT" aria-haspopup="true"><span>PROJECT</span></a>
+          <div class="mega">
+            <a class="mega-item" href="#/project/ongoing" style="--i:0">
+              <span class="mega-icon" aria-hidden="true" data-px="hourglass"></span>
+              <span class="mega-label">ONGOING</span>
+            </a>
+            <a class="mega-item" href="#/project/finished" style="--i:1">
+              <span class="mega-icon" aria-hidden="true" data-px="flag"></span>
+              <span class="mega-label">FINISHED</span>
+            </a>
+          </div>
+        </li>
+        <li class="nav-item has-menu">
+          <a class="nav-link" href="#/award" data-route="award" data-text="AWARD" aria-haspopup="true"><span>AWARD</span></a>
+          <div class="mega">
+            <a class="mega-item" href="#/award/international-competition" style="--i:0">
+              <span class="mega-icon" aria-hidden="true" data-px="trophy"></span>
+              <span class="mega-label">INTERNATIONAL COMPETITION</span>
+            </a>
+            <a class="mega-item" href="#/award/research-activities" style="--i:1">
+              <span class="mega-icon" aria-hidden="true" data-px="certificate"></span>
+              <span class="mega-label">RESEARCH ACTIVITIES</span>
+            </a>
+          </div>
+        </li>
+        <li class="nav-item has-menu">
+          <a class="nav-link" href="#/album" data-route="album" data-text="ALBUM" aria-haspopup="true"><span>ALBUM</span></a>
+          <div class="mega" id="albumMenu">
+            <!-- 연도별 폴더는 script.js가 data.js의 album 목록으로 채웁니다 -->
+          </div>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="header-side">
+    <!-- 모드 스위치: FORMAL(기본) ↔ GAME -->
+    <button type="button" class="mode-switch" id="modeSwitch" role="switch" aria-checked="false" aria-label="Game mode">
+      <span class="ms-label ms-formal" aria-hidden="true">FORMAL</span>
+      <span class="ms-track" aria-hidden="true"><span class="ms-knob"></span></span>
+      <span class="ms-label ms-game" aria-hidden="true">GAME</span>
+    </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 홈 화면 -->
+    <section class="view home-view" id="homeView">
+
+      <!-- 첫 화면: 연구 주제 (Roll links) -->
+      <div class="hero">
+        <h1 class="welcome reveal" style="--i:0">Welcome to the Game and Machine Intelligence Lab.</h1>
+        <div class="hero-grid">
+          <nav class="roll reveal" id="roll" style="--i:1" aria-label="Research Area"></nav>
+          <div class="topic-stage reveal" id="topicStage" style="--i:2" aria-hidden="true"></div>
+        </div>
+        <button class="scroll-cue" id="scrollCue" type="button">
+          <span>SCROLL</span>
+          <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+      </div>
+
+      <!-- 스크롤하면 보이는 부분: 대표 사진 + 수상 소식 -->
+      <div class="home-grid" id="homeMore">
+        <section class="awards on-scroll" aria-label="Awards">
+          <div class="carousel" id="carousel" tabindex="0" role="listbox" aria-label="Awards. Drag or use the arrow keys to browse.">
+            <ul class="carousel-track" id="carouselTrack"></ul>
+          </div>
+          <p class="carousel-hint">Drag up or down</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- 하위 페이지: script.js가 data.js 내용으로 채웁니다 -->
+    <section class="view page-view" id="pageView" hidden></section>
+  </main>
+
+  <footer class="site-footer" id="siteFooter"></footer>
+
+  <!-- 데모 전용 조작판: 실제 사이트에서는 뺍니다 -->
+  <aside class="demo-panel" aria-label="데모 조작판">
+    <span class="demo-title">DEMO</span>
+    <button type="button" class="demo-btn" id="replayLoader">로딩 다시 보기</button>
+  </aside>
+
+  <script src="data.js?v=20261212"></script>
+  <script src="pixels.js?v=20261212"></script>
+  <script src="flats.js?v=20261212"></script>
+  <script src="stage.js?v=20261212"></script>
+  <script src="hall.js?v=20261212"></script>
+  <script src="script.js?v=20261212"></script>
+</body>
+</html>

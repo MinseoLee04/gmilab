@@ -1,0 +1,4 @@
+# GitHub에 올리지 않는 파일
+.DS_Store
+.claude/
+*.pdf
