@@ -209,7 +209,9 @@
         });
         word$.append(w$);
       });
-      el.append(word$, h('span', { class: 'n', 'aria-hidden': 'true', text: String(i + 1).padStart(2, '0') }));
+      // 번호는 마지막 낱말 안에 넣어, 이름이 두 줄로 나뉘어도 그 낱말 바로 뒤에 붙어 있게 합니다
+      word$.lastElementChild.append(h('span', { class: 'n', text: String(i + 1).padStart(2, '0') }));
+      el.append(word$);
       nav.append(el);
 
       // 이 주제를 가리키면 따라 나오는 요소들: 바닥 그림자 + 큰 그림

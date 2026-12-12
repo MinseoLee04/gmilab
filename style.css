@@ -414,7 +414,8 @@ body:not(.is-loading) .reveal {
 .hero-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
+  /* 왼쪽 칸은 가장 긴 주제 이름이 한 줄에 들어갈 만큼은 항상 넓습니다 (넓은 화면에서 줄이 꺾이지 않게) */
+  grid-template-columns: minmax(max-content, 27fr) minmax(0, 13fr); /* 27:13 = 1.35:.65. 비율 숫자의 합이 1보다 작으면 남는 폭을 다 쓰지 않아서 큰 숫자로 적습니다 */
   align-items: center;
   gap: clamp(20px, 4vw, 60px);
   padding-top: clamp(24px, 4vw, 56px);
@@ -448,7 +449,7 @@ body:not(.is-loading) .reveal {
 .roll.hot .lk { color: color-mix(in srgb, var(--ink) 34%, var(--bg)); }
 .roll.hot .lk.on { color: var(--ink); }
 .lk:focus-visible { color: var(--ink); }
-.lk-word { display: flex; flex-wrap: wrap; column-gap: .34em; }
+.lk-word { display: flex; flex-wrap: nowrap; column-gap: .34em; }
 .lk-w { display: flex; }
 .ch { display: inline-block; height: calc(var(--roll-lh, 1.15) * 1em); margin: 0 -.03em; padding: 0 .03em; overflow: hidden; }
 .ch .in { display: flex; flex-direction: column; will-change: transform; }
@@ -458,8 +459,9 @@ body:not(.is-loading) .reveal {
   -webkit-text-stroke: 3px var(--ink);
   paint-order: stroke fill;
 }
-.lk .n {
-  margin-top: .7em;
+.lk .n { /* 번호는 마지막 낱말 바로 뒤에 붙습니다. 줄이 바뀌어도 낱말을 따라갑니다 */
+  align-self: flex-start;
+  margin: .7em 0 0 1em;
   font: 600 .3em/1 var(--font-ui);
   color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -941,7 +943,8 @@ body:not(.is-loading) .prof-intro > :nth-child(n+6) { animation-delay: 1.05s; }
   .logo-chomper { width: 44px; }
 
   .hero { min-height: 0; padding-bottom: 96px; }
-  .hero-grid { grid-template-columns: 1fr; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .lk-word { flex-wrap: wrap; } /* 좁은 화면에서는 긴 이름을 두 줄로 나눕니다 */
   .roll { padding-left: 0; font-size: clamp(1.35rem, 6vw, 2.4rem); }
   /* Game mode 글꼴은 폭이 넓어서, 좁은 화면에서는 조금 줄여 Formal mode와 같은 자리에서 줄이 바뀌게 합니다 (줄 높이는 그대로) */
   :root[data-mode="game"] .roll { font-size: calc(clamp(1.35rem, 6vw, 2.4rem) * .88); --roll-lh: 1.3068; }
