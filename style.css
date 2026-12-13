@@ -326,7 +326,8 @@ a { color: inherit; }
   border-radius: 50%;
   background: color-mix(in srgb, var(--ink) 13%, transparent);
 }
-.mega-label { transition: transform .45s var(--ease-out), font-weight .3s ease; }
+/* 이름이 두 줄로 나뉘어도 각 줄이 칸 가운데에 옵니다 (왼쪽 정렬이면 메뉴 전체가 왼쪽으로 쏠려 보입니다) */
+.mega-label { text-align: center; text-wrap: balance; line-height: 1.15; transition: transform .45s var(--ease-out), font-weight .3s ease; }
 
 .mega-item:hover .mega-icon,
 .mega-item:focus-visible .mega-icon {
@@ -451,13 +452,32 @@ body:not(.is-loading) .reveal {
 .lk:focus-visible { color: var(--ink); }
 .lk-word { display: flex; flex-wrap: nowrap; column-gap: .34em; }
 .lk-w { display: flex; }
-.ch { display: inline-block; height: calc(var(--roll-lh, 1.15) * 1em); margin: 0 -.03em; padding: 0 .03em; overflow: hidden; }
+/* 위아래만 잘라 냅니다 (글자가 돌아가는 창). 옆은 자르지 않아야 외곽선이 글자 칸 경계에서 끊기지 않습니다 */
+.ch { display: inline-block; height: calc(var(--roll-lh, 1.15) * 1em); margin: 0 -.03em; padding: 0 .03em; clip-path: inset(0 -.5em); }
 .ch .in { display: flex; flex-direction: column; will-change: transform; }
 .ch .in i { display: block; height: calc(var(--roll-lh, 1.15) * 1em); font-style: normal; }
 .ch .in i.alt {
+  /* 외곽선 글자: 같은 글자를 남색으로 16방향에 조금씩 옮겨 찍어 테두리를 만듭니다.
+     -webkit-text-stroke 는 뾰족한 모서리에 가시가 생기고 획이 겹치는 곳이 지저분해져서 쓰지 않습니다 */
+  --ol: max(1.2px, .034em);
   color: var(--surface);
-  -webkit-text-stroke: 3px var(--ink);
-  paint-order: stroke fill;
+  text-shadow:
+    calc(var(--ol) * 1.0) calc(var(--ol) * 0.0) 0 var(--ink),
+    calc(var(--ol) * 0.924) calc(var(--ol) * 0.383) 0 var(--ink),
+    calc(var(--ol) * 0.707) calc(var(--ol) * 0.707) 0 var(--ink),
+    calc(var(--ol) * 0.383) calc(var(--ol) * 0.924) 0 var(--ink),
+    calc(var(--ol) * 0.0) calc(var(--ol) * 1.0) 0 var(--ink),
+    calc(var(--ol) * -0.383) calc(var(--ol) * 0.924) 0 var(--ink),
+    calc(var(--ol) * -0.707) calc(var(--ol) * 0.707) 0 var(--ink),
+    calc(var(--ol) * -0.924) calc(var(--ol) * 0.383) 0 var(--ink),
+    calc(var(--ol) * -1.0) calc(var(--ol) * 0.0) 0 var(--ink),
+    calc(var(--ol) * -0.924) calc(var(--ol) * -0.383) 0 var(--ink),
+    calc(var(--ol) * -0.707) calc(var(--ol) * -0.707) 0 var(--ink),
+    calc(var(--ol) * -0.383) calc(var(--ol) * -0.924) 0 var(--ink),
+    calc(var(--ol) * 0.0) calc(var(--ol) * -1.0) 0 var(--ink),
+    calc(var(--ol) * 0.383) calc(var(--ol) * -0.924) 0 var(--ink),
+    calc(var(--ol) * 0.707) calc(var(--ol) * -0.707) 0 var(--ink),
+    calc(var(--ol) * 0.924) calc(var(--ol) * -0.383) 0 var(--ink);
 }
 .lk .n { /* 번호는 마지막 낱말 바로 뒤에 붙습니다. 줄이 바뀌어도 낱말을 따라갑니다 */
   align-self: flex-start;
@@ -796,6 +816,45 @@ body:not(.is-loading) .prof-intro > :nth-child(n+6) { animation-delay: 1.05s; }
   white-space: nowrap;
 }
 
+/* ───────── 연혁 (타임라인): 교수님 경력 · 국제 공동연구 ─────────
+   왼쪽 세로줄 위에 동그라미, 그 옆에 연도, 오른쪽에 내용.
+   --f (0~1) 는 script.js 의 스크롤 강조가 넣습니다: 화면 가운데 줄 = 1 (진하고 조금 크게), 멀어지면 0 (살짝 흐리고 작게) */
+.tl { position: relative; margin: 6px 0 0; padding: 0; list-style: none; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 14px; bottom: 14px; width: 2px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.tl-item {
+  --f: 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(132px, 17vw, 200px) minmax(0, 1fr);
+  column-gap: clamp(18px, 3vw, 44px);
+  padding: 0 0 clamp(30px, 4.2vw, 52px) 40px;
+  animation: rise .7s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+.tl-item:last-child { padding-bottom: 6px; }
+.focus-item.tl-item + .focus-item.tl-item { margin-top: 0; }
+.tl-dot {
+  position: absolute; left: 0; top: .62rem;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent2);
+  box-shadow: 0 0 0 5px var(--bg);
+  transform: scale(calc(.72 + .28 * var(--f)));
+}
+.tl-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ink); opacity: var(--f); }
+.tl-when, .tl-body {
+  opacity: calc(.62 + .38 * var(--f));
+  transform: scale(calc(.955 + .045 * var(--f)));
+  transform-origin: left top;
+}
+.tl-when { display: flex; flex-direction: column; gap: 6px; }
+.tl-year { font: var(--fw-display) clamp(1.55rem, 2.5vw, 2.1rem)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.tl-period { font: 600 .86rem/1.35 var(--font-ui); color: var(--accent); }
+.tl-body { padding-top: .2rem; font-size: 1.04rem; line-height: 1.6; }
+.tl-title { display: block; font-size: 1.16rem; font-weight: 700; line-height: 1.4; }
+.tl-meta { display: block; margin-top: 4px; }
+.tl-sub { margin: 10px 0 0; padding-left: 1.2em; font-size: .95rem; }
+.tl-sub li + li { margin-top: 4px; }
+
 /* ───────── ALBUM: 연도별 폴더 ───────── */
 .folders {
   display: flex;
@@ -929,8 +988,11 @@ body:not(.is-loading) .prof-intro > :nth-child(n+6) { animation-delay: 1.05s; }
   .nav { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
   .nav-list { flex-wrap: wrap; justify-content: center; gap: 0 18px; width: 100%; }
   .nav-link { min-height: 40px; }
-  .mega { left: 0; right: 0; }
-  .mega-item { height: 170px; }
+  .mega { left: 0; right: 0; padding-left: 8px; padding-right: 8px; }
+  .mega-item { height: 170px; padding: 0 5px; }
+  /* 두 낱말짜리 이름(INTERNATIONAL COMPETITION, RESEARCH ACTIVITIES)은 좁은 화면에서 둘 다 두 줄로 나눕니다.
+     한쪽만 두 줄이 되면 좌우가 달라 보입니다 */
+  @media (max-width: 560px) { .mega-label { width: min-content; } }
   .mega-icon { width: 96px; height: 96px; margin: -48px 0 0 -48px; font-size: 44px; transform: translateY(-18px) scale(0); }
   .mega-icon .px { width: 56px; height: 56px; }
   .mega-icon .fl { width: 64px; height: 64px; }
@@ -957,6 +1019,10 @@ body:not(.is-loading) .prof-intro > :nth-child(n+6) { animation-delay: 1.05s; }
   .member-label, .member-text { font-size: .82rem; }
   .prof-hero { grid-template-columns: 1fr; }
   .entry { padding-left: 56px; font-size: 1rem; }
+  /* 연혁: 좁은 화면에서는 연도를 내용 위에 올립니다 */
+  .tl-item { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding-left: 34px; }
+  .tl-when { flex-direction: row; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .tl-dot { top: .5rem; }
   .entry::before { left: 16px; }
 
 }

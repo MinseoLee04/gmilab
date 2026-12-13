@@ -366,6 +366,21 @@
     }));
   }
 
+  // 연혁 (타임라인): 왼쪽 세로줄에 동그라미와 연도, 오른쪽에 내용.
+  // 스크롤하면 화면 가운데에 온 줄만 진하고 조금 크게, 위아래 줄은 살짝만 흐리고 작게 보입니다 (아래 '스크롤 강조' 참고)
+  function timeline(list, read) {
+    return h('ol', { class: 'tl' }, list.map((item, i) => {
+      const t = read(item);
+      return h('li', { class: 'focus-item tl-item', style: `--i:${Math.min(i, 10)}` },
+        h('span', { class: 'tl-dot', 'aria-hidden': 'true' }),
+        h('div', { class: 'tl-when' },
+          t.year ? h('span', { class: 'tl-year', text: t.year }) : null,
+          t.period ? h('span', { class: 'tl-period', text: t.period }) : null),
+        h('div', { class: 'tl-body' }, t.body));
+    }));
+  }
+  const firstYear = (text) => (String(text).match(/\d{4}/) || [''])[0];
+  
   // MEMBERS > PROFESSOR: 사진이 가운데에서 바깥으로 뿅 나오고, 이름과 학력이 아래로 스르륵 내려옵니다
   function renderProfessor(root) {
     const p = DATA.professor;
@@ -384,14 +399,25 @@
             h('a', { class: 'pill', href: p.cv, target: '_blank', rel: 'noopener', text: 'CV' })),
           p.degrees.map((d) => h('p', { class: 'prof-degree', text: d })))),
       h('h2', { class: 'section-title', text: 'Work Experience' }),
-      entryList(p.work, (block, text) => { block.textContent = text; }),
+      // data.js 의 한 줄 = '직함, 소속, 기간'. 맨 뒤의 기간에서 연도를 꺼내 왼쪽에 적습니다
+      timeline(p.work, (text) => {
+        const parts = text.split(/,\s*/);
+        const period = parts.length > 1 && /\d{4}/.test(parts[parts.length - 1]) ? parts.pop() : '';
+        const role = parts.shift();
+        return {
+          year: firstYear(period), period,
+          body: [h('strong', { class: 'tl-title', text: role }), parts.length ? h('span', { class: 'tl-meta', text: parts.join(', ') }) : null],
+        };
+      }),
       h('h2', { class: 'section-title', text: 'International Research Collaboration' }),
-      entryList(p.collaboration, (block, c) => {
-        block.append(
-          h('strong', { text: `${c.place}, ${c.period}` }),
-          h('span', { class: 'entry-meta', text: `Topic: ${c.topic}` }),
-          h('ol', { class: 'entry-sub' }, c.items.map((it) => h('li', { text: it }))));
-      }));
+      timeline(p.collaboration, (c) => ({
+        year: firstYear(c.period), period: c.period,
+        body: [
+          h('strong', { class: 'tl-title', text: c.place }),
+          h('span', { class: 'tl-meta', text: `Topic: ${c.topic}` }),
+          h('ul', { class: 'tl-sub' }, c.items.map((it) => h('li', { text: it }))),
+        ],
+      })));
   }
 
   // MEMBERS > STUDENTS: 흩어져 있다가 모이고, 마우스를 올리면 커집니다
@@ -1075,9 +1101,13 @@
         }
         const fall = clamp(vh * 0.34, 200, 340);
         const still = maxScroll < 4; // 스크롤할 것이 없는 짧은 페이지는 전부 또렷하게
+        const fallTl = clamp(vh * 0.18, 120, 170); // 연혁은 줄 간격이 좁아서, 가운데 한 줄만 진해지도록 범위를 좁힙니다
         items.forEach((el, i) => {
-          let f = still ? 1 : 1 - clamp(Math.abs(centers[i] - line) / fall, 0, 1);
+          const tl = el.classList.contains('tl-item');
+          let f = still ? 1 : 1 - clamp(Math.abs(centers[i] - line) / (tl ? fallTl : fall), 0, 1);
           f = f * f * (3 - 2 * f);
+          // 연혁은 CSS 가 --f (0~1) 를 받아 동그라미·연도·내용을 살짝만 바꿉니다
+          if (tl) { el.style.setProperty('--f', f.toFixed(3)); return; }
           el.style.transform = `scale(${(0.86 + 0.14 * f).toFixed(4)})`;
           el.style.opacity = (0.4 + 0.6 * f).toFixed(3);
         });
