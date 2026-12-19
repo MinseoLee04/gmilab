@@ -136,13 +136,12 @@ window.GMILAB = {
 
   /* PUBLICATION. 논문 한 편 = { text, venue, year, ... }
        text     = 목록에 그대로 나오는 서지 정보 (따옴표 안이 논문 제목)
-       venue    = 학술지·학회 이름, year = 연도 (홈의 카드와 Selected Papers 에 나옵니다)
+       venue    = 학술지·학회 이름, year = 연도 (홈의 카드에 나옵니다)
        link     = 눌렀을 때 열리는 논문 페이지 (PDF 가 아니라 학술지·학회·arXiv 의 논문 소개 페이지). 없으면 지우면 됩니다
        topics   = 홈에서 어느 주제를 눌렀을 때 나올지: 'game', 'rl', 'optimization' (여러 개 가능, 없으면 홈에는 나오지 않습니다)
        figure   = 논문 대표 그림 파일. 예) figure: 'photos/papers/mcts.png'  (없으면 주제 아이콘이 대신 나옵니다)
        image    = 논문 그림을 쓸 수 없을 때 대신 넣는 관련 사진 (칸을 가득 채워 나옵니다). 지금은 게임·대회 사진이 들어 있습니다 (출처: credits.html). 사진을 바꾸면 credits.html 과 photos/papers/CREDITS.md 의 출처도 같이 고쳐 주세요. figure 가 있으면 figure 가 먼저 나옵니다
-       (figure) 지금 들어 있는 그림은 CC BY 4.0 으로 공개된 논문의 그림을 줄인 것입니다 (출처: photos/papers/CREDITS.md). 다른 논문의 그림을 넣을 때는 그 학술지의 재사용 조건을 먼저 확인하세요
-       selected = true 를 적은 논문이 PUBLICATION 맨 위 'Selected Papers' 에 나옵니다 (3편 정도. 바꾸려면 이 줄만 옮기면 됩니다) */
+       (figure) 지금 들어 있는 그림은 CC BY 4.0 으로 공개된 논문의 그림을 줄인 것입니다 (출처: photos/papers/CREDITS.md). 다른 논문의 그림을 넣을 때는 그 학술지의 재사용 조건을 먼저 확인하세요 */
   publications: {
     Journal: [
       {
@@ -191,11 +190,11 @@ window.GMILAB = {
       },
       {
         text: 'M.-J. Kim, D Lee, JS Kim, and CW Ahn, “Surrogate-assisted Monte Carlo Tree Search for real-time video games,” Engineering Applications of Artificial Intelligence, vol. 133, part B pp. 108152, Jul. 2024. (IF: 7.5, 2.5%, JCR2023)',
-        venue: 'Engineering Applications of Artificial Intelligence', year: 2024, link: 'https://doi.org/10.1016/j.engappai.2024.108152', image: 'photos/papers/game/players-keyboards.jpg', topics: ['game'], selected: true,
+        venue: 'Engineering Applications of Artificial Intelligence', year: 2024, link: 'https://doi.org/10.1016/j.engappai.2024.108152', image: 'photos/papers/game/players-keyboards.jpg', topics: ['game'],
       },
       {
         text: 'M.-J. Kim, JS. Kim, and CW Ahn, “Evolving Population Method for Real-time Reinforcement Learning,” Expert Systems with Applications, vol. 229, pp. 120493, Nov. 2023. (IF: 8.5, 6.4%, JCR2022)',
-        venue: 'Expert Systems with Applications', year: 2023, link: 'https://doi.org/10.1016/j.eswa.2023.120493', image: 'photos/papers/game/rts-map.jpg', topics: ['rl'], selected: true,
+        venue: 'Expert Systems with Applications', year: 2023, link: 'https://doi.org/10.1016/j.eswa.2023.120493', image: 'photos/papers/game/rts-map.jpg', topics: ['rl'],
       },
       {
         text: 'M.-J. Kim, H. Park, and CW Ahn, “Nondominated Policy-guided Learning in Multi-objective Reinforcement Learning,” Electronics,11(7), 1069, Mar. 2022. (IF: 2.690, 50.3%, JCR2021)',
@@ -225,7 +224,7 @@ window.GMILAB = {
     Conference: [
       {
         text: 'S. Ahn and M.-J. Kim*, "Duplication Favors the Linear Baseline: A Causal Test of Memorization in Time-Series Forecasting," Proceedings of the 41st Annual AAAI Conference on Artificial Intelligence (AAAI-27), 2027.',
-        venue: 'AAAI', year: 2027, image: 'photos/papers/game/market-screens.jpg', selected: true,
+        venue: 'AAAI', year: 2027, image: 'photos/papers/game/market-screens.jpg',
       },
       {
         text: 'K.-J. Chang, G. Cho, W. Song, M.-J. Kim, C. Ahn, and M. Song, “Personalized EV Driving Sound Design Based on the Drivier’s Total Emotion Recognition,” The 12th International Styrian Noise, Vibration & Harshness Congress: The European Automotive Noise Conference, 2022.',

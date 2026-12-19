@@ -51,7 +51,7 @@
 :root[data-mode="formal"] .logo-chomper { display: none; }
 /* 흰 카드가 밝은 바탕에 묻히지 않도록 옅은 테두리 */
 :root[data-mode="formal"] .site-header { box-shadow: 0 1px 0 rgba(30, 42, 68, .12); }
-:root[data-mode="formal"] :is(.entry, .member-card, .award-card, .sel-card) { box-shadow: 0 0 0 1px rgba(30, 42, 68, .1); }
+:root[data-mode="formal"] :is(.entry, .member-card, .award-card) { box-shadow: 0 0 0 1px rgba(30, 42, 68, .1); }
 :root[data-mode="formal"] .mega-back { border-bottom: 1px solid rgba(30, 42, 68, .12); }
 :root[data-mode="formal"] .logo-word { letter-spacing: .16em; }
 
@@ -945,31 +945,6 @@ a.entry { display: block; padding-right: 68px; color: inherit; text-decoration: 
 a.entry:hover strong, a.entry:focus-visible strong { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 a.entry:hover .entry-go, a.entry:focus-visible .entry-go { opacity: 1; transform: translate(3px, calc(-50% - 3px)); }
 
-/* PUBLICATION 맨 위: Selected Papers (data.js 에서 selected: true 를 적은 논문) */
-.sel-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: clamp(34px, 4.6vw, 60px); }
-.sel-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 22px 24px 20px;
-  border-top: 4px solid var(--accent2);
-  background: var(--surface);
-  color: inherit;
-  text-decoration: none;
-  animation: rise .7s var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 80ms + 80ms);
-  transition: box-shadow .25s ease;
-}
-.sel-grid a.sel-card:hover, .sel-grid a.sel-card:focus-visible { box-shadow: 0 0 0 1.5px var(--accent2), 0 18px 30px -22px rgba(47, 52, 80, .6); }
-.sel-fig { display: block; aspect-ratio: 16 / 10; margin-bottom: 4px; background: #fff; }
-.sel-fig img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.sel-fig.is-photo img { object-fit: cover; }
-.sel-venue { font: 700 .78rem/1.35 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
-.sel-title { font: 600 1.14rem/1.36 var(--font-text); }
-a.sel-card:hover .sel-title { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-.sel-authors { font-size: .9rem; line-height: 1.45; opacity: .8; }
-.sel-go { margin-top: auto; padding-top: 8px; color: var(--accent); font: 600 .86rem/1 var(--font-ui); }
 .entry strong { font-weight: 700; }
 .entry-meta { display: block; margin-top: 4px; font-size: .92rem; opacity: .8; }
 .entry-sub { margin: 8px 0 0; padding-left: 1.3em; font-size: .92rem; }
@@ -1194,12 +1169,7 @@ a.sel-card:hover .sel-title { text-decoration: underline; text-decoration-thickn
 
   .member-grid { grid-template-columns: 1fr; }
   .member-head { min-height: 96px; }
-  .sel-grid { grid-template-columns: 1fr; }
   /* 한 줄에 한 장씩 놓일 때는 사진이 카드 폭만큼 커지지 않게, 왼쪽에 작게 두고 글을 오른쪽에 둡니다 */
-  .sel-card:has(.sel-fig) { display: grid; grid-template-columns: clamp(104px, 30%, 210px) minmax(0, 1fr); column-gap: 18px; row-gap: 8px; align-content: start; padding: 18px 20px; }
-  .sel-card:has(.sel-fig) > .sel-fig { grid-column: 1; grid-row: 1 / span 4; align-self: start; margin: 0; }
-  .sel-card:has(.sel-fig) > :not(.sel-fig) { grid-column: 2; }
-  .sel-card:has(.sel-fig) > .sel-go { margin-top: 0; padding-top: 2px; }
   a.entry { padding-right: 46px; }
   .entry-go { right: 14px; }
   .prof-hero { grid-template-columns: 1fr; }

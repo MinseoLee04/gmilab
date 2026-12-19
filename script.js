@@ -51,7 +51,7 @@
     return el;
   }
 
-  // 논문 목록 (data.js 의 publications). 한 편 = { text, venue, year, link, topics, figure, image, selected }. 예전처럼 글자만 적은 줄도 그대로 받습니다
+  // 논문 목록 (data.js 의 publications). 한 편 = { text, venue, year, link, topics, figure, image }. 예전처럼 글자만 적은 줄도 그대로 받습니다
   const PUBS = {};
   Object.entries(DATA.publications).forEach(([kind, list]) => {
     PUBS[kind] = list.map((item) => {
@@ -63,7 +63,7 @@
         authors: m ? m[1].replace(/[\s,]+$/, '') : '',
         title: m ? m[2].replace(/[\s,]+$/, '') : o.text,
         venue: o.venue || '', year: o.year || '', link: o.link || '', figure: o.figure || '', image: o.image || '',
-        topics: o.topics || [], selected: Boolean(o.selected),
+        topics: o.topics || [],
       };
     });
   });
@@ -661,42 +661,14 @@
   // PUBLICATION · PROJECT · AWARD: 메뉴에서 하위 항목(예: Journal)을 고르면 그 부분만 보여 줍니다
   const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  function renderSections(root, kicker, title, data, sub, fill, linkOf, lead) {
+  function renderSections(root, kicker, title, data, sub, fill, linkOf) {
     const all = Object.entries(data);
     const one = all.find(([name]) => slug(name) === sub);
     root.append(one ? pageHead(kicker, one[0]) : pageHead('', title));
-    if (!one && lead) root.append(...lead()); // 전체 보기에서만 맨 위에 덧붙는 부분 (Selected Papers)
     (one ? [one] : all).forEach(([section, list]) => {
       if (!one) root.append(h('h2', { class: 'section-title', text: section }));
       root.append(entryList(list, fill, linkOf));
     });
-  }
-
-  // PUBLICATION 맨 위: data.js 에서 selected: true 를 적은 논문들
-  function selectedPapers() {
-    const picks = PAPERS.filter((p) => p.selected);
-    if (!picks.length) return [];
-    return [
-      h('h2', { class: 'section-title', text: 'Selected Papers' }),
-      h('div', { class: 'sel-grid' }, picks.map((p, i) => {
-        let fig = null;
-        const src = p.figure || p.image;
-        if (src) {
-          const img = h('img', { src, alt: '', decoding: 'async' });
-          fig = h('span', { class: p.figure ? 'sel-fig' : 'sel-fig is-photo' }, img);
-          img.addEventListener('error', () => fig.remove(), { once: true });
-        }
-        return h(p.link ? 'a' : 'div', {
-          class: 'sel-card', style: `--i:${i}`,
-          href: p.link || null, target: p.link ? '_blank' : null, rel: p.link ? 'noopener' : null,
-        },
-          fig,
-          h('span', { class: 'sel-venue', text: [p.venue, p.year].filter(Boolean).join(' · ') }),
-          h('strong', { class: 'sel-title', text: p.title }),
-          p.authors ? h('span', { class: 'sel-authors', text: p.authors }) : null,
-          p.link ? h('span', { class: 'sel-go', text: 'View paper ↗' }) : null);
-      })),
-    ];
   }
 
   function renderPublication(root, sub) {
@@ -704,7 +676,7 @@
       // 따옴표 안의 논문 제목만 굵게 보여 줍니다
       if (p.titleRaw) block.append(p.pre, h('strong', { text: p.titleRaw }), ' ', p.rest);
       else block.append(p.text);
-    }, (p) => p.link, selectedPapers); // 줄을 누르면 그 논문의 소개 페이지(학술지·학회)가 새 창으로 열립니다
+    }, (p) => p.link); // 줄을 누르면 그 논문의 소개 페이지(학술지·학회)가 새 창으로 열립니다
   }
 
   function renderProject(root, sub) {
