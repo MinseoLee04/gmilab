@@ -763,12 +763,14 @@ div.fc { cursor: default; }
 
 /* ───────── 하위 페이지 공통 ───────── */
 .page-view { padding-top: clamp(28px, 4vw, 52px); }
+/* 논문·프로젝트 목록: 넓은 화면에서는 페이지 폭 자체가 창을 따라 넓어집니다 (창 1440 까지는 그대로, 그 뒤로 창의 92%, 최대 1840px) */
+.page-publication, .page-project { max-width: max(1400px, min(92vw, 1840px)); }
 .page-head { margin: 0 0 clamp(22px, 3vw, 40px); }
 .page-kicker { margin: 0 0 8px; font-weight: 700; font-size: .85rem; letter-spacing: .2em; color: var(--accent); }
 .page-title { margin: 0; font: var(--fw-display) clamp(1.9rem, 4.4vw, 3.4rem)/1.1 var(--font-display); }
 .section-title {
   margin: clamp(26px, 3.4vw, 44px) 0 14px;
-  font: 700 .95rem/1 var(--font-ui);
+  font: 700 clamp(.95rem, .66rem + .5vw, 1.2rem)/1 var(--font-ui);
   letter-spacing: .18em;
   text-transform: uppercase;
   color: var(--accent);
@@ -928,12 +930,13 @@ body:not(.is-loading) .prof-intro > :nth-child(n+6) { animation-delay: 1.05s; }
 /* ───────── PUBLICATION · PROJECT · AWARD ───────── */
 .entry-list { margin: 0; padding: 0; list-style: none; }
 /* 블록 하나. 모든 줄이 같은 크기로 또렷하게 보입니다 */
-.entry-list > li + li { margin-top: 12px; }
+.entry-list > li + li { margin-top: clamp(12px, .9vw, 18px); }
 .entry {
   position: relative;
-  padding: clamp(20px, 2.2vw, 30px) clamp(20px, 2.4vw, 34px);
+  padding: clamp(20px, 2.7vw, 40px) clamp(20px, 2.9vw, 46px);
   background: var(--surface);
-  font-size: 1.06rem;
+  /* 글자 크기: 창이 넓어질수록 커집니다. 휴대폰 16px → 창 800 에서 19px → 1100 부터 22px → 1920 에서 23px (최대 약 25px) */
+  font-size: min(1.55rem, max(clamp(1rem, .68rem + 1vw, 1.375rem), .7rem + .62vw));
   line-height: 1.6;
   animation: rise .7s var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 60ms + 80ms);
@@ -946,8 +949,8 @@ a.entry:hover strong, a.entry:focus-visible strong { text-decoration: underline;
 a.entry:hover .entry-go, a.entry:focus-visible .entry-go { opacity: 1; transform: translate(3px, calc(-50% - 3px)); }
 
 .entry strong { font-weight: 700; }
-.entry-meta { display: block; margin-top: 4px; font-size: .92rem; opacity: .8; }
-.entry-sub { margin: 8px 0 0; padding-left: 1.3em; font-size: .92rem; }
+.entry-meta { display: block; margin-top: 4px; font-size: .87em; opacity: .8; }
+.entry-sub { margin: 8px 0 0; padding-left: 1.3em; font-size: .87em; }
 .entry-sub li + li { margin-top: 2px; }
 .entry-tag {
   display: inline-block;
@@ -1173,7 +1176,6 @@ a.entry:hover .entry-go, a.entry:focus-visible .entry-go { opacity: 1; transform
   a.entry { padding-right: 46px; }
   .entry-go { right: 14px; }
   .prof-hero { grid-template-columns: 1fr; }
-  .entry { font-size: 1rem; }
   /* 연혁: 좁은 화면에서는 연도를 내용 위에 올립니다 */
   .tl-item { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding-left: 34px; }
   .tl-when { flex-direction: row; align-items: baseline; gap: 12px; flex-wrap: wrap; }
