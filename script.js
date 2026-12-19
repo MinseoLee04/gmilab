@@ -51,6 +51,30 @@
     return el;
   }
 
+  // 논문 목록 (data.js 의 publications). 한 편 = { text, venue, year, link, topics, figure, image, selected }. 예전처럼 글자만 적은 줄도 그대로 받습니다
+  const PUBS = {};
+  Object.entries(DATA.publications).forEach(([kind, list]) => {
+    PUBS[kind] = list.map((item) => {
+      const o = typeof item === 'string' ? { text: item } : item;
+      const m = o.text.match(/^(.*?)["“]([^"”]+)["”]\s*(.*)$/); // 저자, "제목," 나머지
+      return {
+        kind, text: o.text,
+        pre: m ? m[1] : '', titleRaw: m ? m[2] : '', rest: m ? m[3] : '',
+        authors: m ? m[1].replace(/[\s,]+$/, '') : '',
+        title: m ? m[2].replace(/[\s,]+$/, '') : o.text,
+        venue: o.venue || '', year: o.year || '', link: o.link || '', figure: o.figure || '', image: o.image || '',
+        topics: o.topics || [], selected: Boolean(o.selected),
+      };
+    });
+  });
+  const PAPERS = Object.values(PUBS).flat();
+  // 순서를 무작위로 섞은 새 목록
+  const shuffle = (list) => {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+
   /* ───────── 스프링 엔진 ─────────
      Roll links 원본(designbookmark)의 motion.js와 같은 방식입니다:
      스프링 값(x)이 목표(t)를 향해 가고, 1/4 프레임씩 네 번 계산하며, 타이머도 같은 시계로 돕니다. */
@@ -191,10 +215,12 @@
     const nav = $('#roll');
     const stageEl = $('#topicStage');
     const STAGGER = 0.03;
+    const AUTO = 7; // 논문 카드가 다음 주제로 넘어가기까지의 시간(초): 카드 세 장을 한 번씩 들어 보일 만큼
     let pointer = false;
     let auto = 0;
-    let autoT = 0.9;
+    let autoT = 0.4;
     let stageSize = 400;
+    let shown = -1;    // 지금 논문 카드로 펼쳐져 있는 주제 번호 (없으면 -1)
 
     const links = DATA.topics.map((topic, i) => {
       const el = h('button', { type: 'button', class: 'lk', 'aria-label': topic.name });
@@ -214,29 +240,15 @@
       el.append(word$);
       nav.append(el);
 
-      // 이 주제를 가리키면 따라 나오는 요소들: 바닥 그림자 + 큰 그림
-      const items = [];
-      const add = (cls, text, spot, k, c) => {
-        const node = h('span', { class: `tg-item ${cls}` });
-        const px = Boolean(text) && putPixel(node, text);
-        stageEl.append(node);
-        items.push({ el: node, px, s: S(0, k, c), x: spot.x, y: spot.y, rot: spot.rot, phase: items.length * 1.7 });
-      };
-      add('tg-disc', '', { x: 0, y: 0, rot: 0 }, 260, 24);
-      add('tg-main', topic.main, { x: 0, y: 0, rot: -24 }, 520, 16);
-
-      const link = { el, letters: letterList, items, on: false };
-      el.addEventListener('pointerenter', () => { pointer = true; hover(link); });
-      el.addEventListener('pointerleave', () => unhover(link));
+      const link = { el, topic, index: i, letters: letterList, on: false, over: false };
+      el.addEventListener('pointerenter', () => { pointer = true; link.over = true; hover(link); });
+      el.addEventListener('pointerleave', () => { link.over = false; });
       el.addEventListener('focus', () => hover(link));
-      el.addEventListener('blur', () => unhover(link));
+      el.addEventListener('click', () => hover(link)); // 터치 화면에서는 눌러서 그 주제의 논문 카드로 바꿉니다
       return link;
     });
-    nav.addEventListener('pointerleave', () => { pointer = false; autoT = 0.9; });
-
-    // 가운데 큰 그림: Formal mode는 3D 모형, Game mode는 스프라이트 스태킹 (stage.js)
-    window.topicStage.mount(stageEl, DATA.topics);
-    const mainVals = links.map(() => 0);
+    // 주제에서 카드 쪽으로 손을 옮기는 동안 다음 주제로 넘어가 버리지 않게 넉넉히 기다립니다
+    nav.addEventListener('pointerleave', () => { pointer = false; autoT = AUTO; });
 
     function hover(link) {
       links.forEach((l) => { if (l !== link && l.on) unhover(l); });
@@ -244,22 +256,183 @@
       link.el.classList.add('on');
       nav.classList.add('hot');
       link.letters.forEach((l, k) => after(k * STAGGER, () => { if (link.on) l.s.t = 1; }));
-      link.items.forEach((it, k) => after(k * 0.07, () => {
-        if (!link.on) return;
-        it.s.t = 1;
-        // 플랫 아이콘은 나올 때마다 조각이 다시 튀어 올라옵니다
-        it.el.classList.remove('is-drawing'); void it.el.offsetWidth; it.el.classList.add('is-drawing');
-      }));
+      if (shown === link.index) return; // 이미 이 주제의 카드가 펼쳐져 있으면 다시 섞지 않습니다
+      shown = link.index;
+      stageEl.classList.add('has-fan');
+      fan.show(link.index);
     }
+    // 손을 떼어도 펼쳐진 카드와 그 주제의 강조는 그대로 둡니다 (카드를 누르러 갈 수 있게). 다른 주제로 넘어갈 때 꺼집니다
     function unhover(link) {
       link.on = false;
       link.el.classList.remove('on');
       if (!links.some((l) => l.on)) nav.classList.remove('hot');
       link.letters.forEach((l, k) => after(k * STAGGER, () => { if (!link.on) l.s.t = 0; }));
-      link.items.forEach((it) => { it.s.t = 0; });
     }
 
-    const measure = () => { stageSize = stageEl.offsetWidth || 400; };
+    /* ── 첫 화면에 먼저 나오는 것: 주제별 논문 3편의 카드 (designbookmark 의 Fan cards) ──
+       카드 세 장이 한 더미로 나타난 뒤 부채꼴로 펼쳐집니다. 가리킨 카드는 들려 올라와 맨 앞으로 옵니다.
+       아무도 가리키지 않으면 한 장씩 차례로 들어 보이고, 몇 초마다 다음 주제로 넘어갑니다. 주제를 가리키면 그 주제의 카드로 바뀝니다.
+       카드를 누르면 그 논문 페이지가 새 창으로 열립니다. (예전에 가운데에 나오던 3D·도트 모형은 뺐습니다. stage.js 파일은 남아 있습니다)
+       논문은 data.js 의 publications 에서 topics 에 그 주제가 적힌 것 중에 펼칠 때마다 무작위로 3편을 고릅니다.
+       스프링 값은 원본 그대로입니다: 펼침 220/18, 들어 올림 420/20, 크기 420/22, 나타남 420/32, 카드 사이 0.045초 */
+    const fan = (() => {
+      const f = S(0, 220, 18);
+      const cap = h('p', { class: 'fan-cap' });
+
+      const hand = h('div', { class: 'fan-hand' });
+      const more = h('a', { class: 'fan-more', href: '#/publication', text: 'All publications →' });
+      const el = h('div', { class: 'fan', hidden: 'hidden' }, h('div', { class: 'fan-top' }, cap), hand, more);
+      stageEl.append(el);
+
+      let cards = [];
+      let hot = -1;
+      let clock = 0;
+      let userUntil = 0; // 이 시각까지는 스스로 넘기지 않습니다 (손님이 보고 있는 동안)
+      let inside = false;
+      let open = false;
+      let gen = 0;       // 주제를 빠르게 바꿔 눌러도 예전 카드가 뒤늦게 나오지 않게 하는 번호
+      let browseT = 0;
+      let browseN = 0;
+      let scale = 1;
+      let spread = 84;
+
+      function setHot(i) {
+        hot = i;
+        const mid = (cards.length - 1) / 2;
+        cards.forEach((c) => {
+          c.lift.t = c.i === hot ? -22 : 0;
+          c.sc.t = c.i === hot ? 1.06 : 1;
+          c.el.style.zIndex = c.i === hot ? 5 : c.i === mid ? 3 : 2;
+        });
+      }
+
+      hand.addEventListener('pointerenter', () => { inside = true; userUntil = Infinity; });
+      hand.addEventListener('pointerleave', (e) => {
+        inside = false;
+        autoT = Math.max(autoT, AUTO * 0.6); // 카드를 보다가 손을 뗀 직후에 주제가 바뀌지 않게 합니다
+        // 터치로 고른 카드는 손을 떼어도 잠시 들려 있습니다 (한 번 더 누르면 논문이 열립니다)
+        if (e.pointerType && e.pointerType !== 'mouse') { userUntil = clock + 4; return; }
+        userUntil = clock + 2;
+        setHot(-1);
+      });
+
+      function makeCard(paper, i, topic) {
+        const art = h('span', { class: 'fc-art' });
+        const icon = () => { // 대표 그림이 없으면 주제 아이콘이 대신 나옵니다
+          const s = h('span', { class: 'fc-icon', 'aria-hidden': 'true' });
+          putPixel(s, topic.main);
+          art.replaceChildren(s);
+          art.classList.add('is-icon');
+        };
+        // figure = 논문에 실린 그림 (자르지 않고 전체), image = 논문 그림 대신 넣은 관련 사진 (칸을 가득 채움)
+        const src = paper.figure || paper.image;
+        if (src) {
+          if (!paper.figure) art.classList.add('is-photo');
+          const img = h('img', { src, alt: '', decoding: 'async', draggable: 'false' });
+          img.addEventListener('error', icon, { once: true });
+          art.append(img);
+        } else icon();
+        const where = [paper.venue, paper.year].filter(Boolean).join(' · ');
+        const node = h(paper.link ? 'a' : 'div', {
+          class: 'fc',
+          href: paper.link || null, target: paper.link ? '_blank' : null, rel: paper.link ? 'noopener' : null,
+          tabindex: paper.link ? null : '0',
+          'aria-label': `${paper.title}. ${where}${paper.link ? '. Opens the paper page in a new tab' : ''}`,
+        },
+          art,
+          h('span', { class: 'fc-venue', text: where }),
+          h('span', { class: 'fc-title', text: paper.title }),
+          paper.link ? h('span', { class: 'fc-go', 'aria-hidden': 'true', text: '↗' }) : null);
+        const c = { el: node, i, lift: S(0, 420, 20), sc: S(1, 420, 22), pop: S(0, 420, 32), wasHot: false };
+        node.addEventListener('pointerenter', () => { c.wasHot = hot === i; if (inside) setHot(i); });
+        node.addEventListener('focus', () => { userUntil = Infinity; setHot(i); });
+        node.addEventListener('blur', () => { if (!inside) { userUntil = clock + 2; setHot(-1); } });
+        node.addEventListener('click', (e) => {
+          c.lift.v = -260; // 누르면 살짝 튀어 오릅니다
+          // 터치: 첫 번째로 누르면 카드가 앞으로 나오기만 하고, 한 번 더 누르면 논문이 열립니다
+          if (e.pointerType === 'touch' && !c.wasHot) e.preventDefault();
+        });
+        return c;
+      }
+
+      function size() {
+        const narrow = window.innerWidth <= 900;
+        spread = narrow ? 64 : 84;
+        const openW = 2 * (spread + 138); // 다 펼쳤을 때의 폭 (카드 폭 176, 기울어진 만큼 더 나옵니다)
+        const room = narrow ? nav.parentElement.clientWidth : stageSize + 48;
+        scale = clamp(room / openW, 0.6, 1.1);
+        el.style.setProperty('--fs', scale.toFixed(3));
+      }
+
+      function show(index) {
+        const topic = DATA.topics[index];
+        const pool = PAPERS.filter((p) => p.topics.includes(topic.key));
+        const my = ++gen;
+        const build = () => {
+          if (my !== gen) return;
+          const picks = shuffle(pool).slice(0, 3);
+          cards = picks.map((p, i) => makeCard(p, i, topic));
+          hand.replaceChildren(...cards.map((c) => c.el));
+          cap.textContent = picks.length ? `Papers · ${topic.name}` : `No papers listed for ${topic.name} yet`;
+          el.hidden = false;
+          size();
+          f.x = 0; f.v = 0; f.t = 0;
+          setHot(-1);
+          cards.forEach((c, i) => after(i * 0.045, () => { if (my === gen) c.pop.t = 1; }));
+          after(0.24, () => { if (my === gen) f.t = 1; });
+          userUntil = inside ? Infinity : 0;
+          browseT = 1.5;
+          browseN = 0;
+        };
+        if (open) { // 다른 주제로 바꿀 때: 지금 카드를 접어 넣은 뒤 새 카드를 꺼냅니다
+          f.t = 0;
+          cards.forEach((c) => { c.pop.t = 0; });
+          after(0.2, build);
+        } else build();
+        open = true;
+      }
+
+      function hide() {
+        const my = ++gen;
+        open = false;
+        f.t = 0;
+        setHot(-1);
+        cards.forEach((c) => { c.pop.t = 0; });
+        after(0.34, () => { if (my === gen) { el.hidden = true; hand.replaceChildren(); cards = []; } });
+      }
+
+      return {
+        show, hide, size,
+        busy: () => inside || el.contains(document.activeElement), // 손님이 카드를 보고 있는 동안
+        frame(dt) {
+          if (el.hidden) return;
+          clock += dt;
+          step(f, dt);
+          cards.forEach((c) => { step(c.lift, dt); step(c.sc, dt); step(c.pop, dt); });
+          // 아무도 가리키지 않으면 한 장씩 차례로 들어 보입니다
+          if (open && cards.length && clock >= userUntil && (browseT -= dt) <= 0) {
+            const k = browseN++ % (cards.length + 1);
+            setHot(k < cards.length ? k : -1);
+            browseT = k < cards.length ? 1.1 : 1.4;
+          }
+        },
+        render() {
+          if (el.hidden) return;
+          const mid = (cards.length - 1) / 2;
+          cards.forEach((c) => {
+            const d = c.i - mid;
+            const px = d * (6 + f.x * (spread - 6)) * scale;
+            const py = (Math.abs(d) * f.x * 12 + c.lift.x) * scale;
+            const rot = d * (3 + f.x * 9);
+            const p = c.pop.x;
+            c.el.style.transform = `translate(${px.toFixed(2)}px,${py.toFixed(2)}px) rotate(${rot.toFixed(3)}deg) scale(${(c.sc.x * (0.7 + 0.3 * p)).toFixed(4)})`;
+            c.el.style.opacity = clamp(p * 1.5, 0, 1).toFixed(3);
+          });
+        },
+      };
+    })();
+
+    const measure = () => { stageSize = stageEl.offsetWidth || 400; fan.size(); };
     window.addEventListener('resize', measure);
     measure();
 
@@ -268,15 +441,17 @@
     Motion.register({
       frame(dt) {
         if (currentKey !== '') return;
-        if (!pointer && visible() && (autoT -= dt) <= 0) {
-          const cur = links.find((l) => l.on);
-          if (cur) { unhover(cur); autoT = 0.45; auto = (auto + 1) % links.length; }
-          else { hover(links[auto]); autoT = 2.4; }
+        // 아무도 건드리지 않으면 몇 초마다 다음 주제의 논문 카드로 넘어갑니다
+        if (!pointer && !fan.busy() && visible() && (autoT -= dt) <= 0) {
+          const cur = links.findIndex((l) => l.on);
+          auto = cur < 0 ? auto : (cur + 1) % links.length;
+          hover(links[auto]);
+          autoT = AUTO;
         }
         links.forEach((link) => {
           link.letters.forEach((l) => step(l.s, dt));
-          link.items.forEach((it) => step(it.s, dt));
         });
+        fan.frame(dt);
       },
       render(time) {
         if (currentKey !== '') return;
@@ -287,28 +462,8 @@
             l.last = y;
             l.in.style.transform = `translateY(${-y}%)`;
           });
-          link.items.forEach((it) => {
-            let s = Math.max(it.s.x, 0);
-            if (s < 0.002 && it.s.t === 0) {
-              if (it.el.style.opacity !== '0') it.el.style.opacity = '0';
-              return;
-            }
-            let bob = reduceMotion ? 0 : Math.sin(time * 1.7 + it.phase) * 6 * s;
-            let rot = (1 - s) * it.rot;
-            if (it.px && !isFormal()) {
-              // 도트 그림은 픽셀 아트답게: 돌리지 않고, 크기와 위치가 계단처럼 뚝뚝 끊겨 바뀝니다
-              s = Math.round(s * 6) / 6;
-              bob = Math.round(bob / 4) * 4;
-              rot = 0;
-            }
-            const x = it.x * stageSize * s;
-            const y = it.y * stageSize * s + bob;
-            it.el.style.transform = `translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px)) rotate(${rot.toFixed(1)}deg) scale(${s.toFixed(3)})`;
-            it.el.style.opacity = clamp(s * 1.6, 0, 1).toFixed(2);
-          });
         });
-        links.forEach((link, i) => { mainVals[i] = link.items[1].s.x; }); // items[1] = 가운데 큰 그림
-        window.topicStage.render(time, mainVals);
+        fan.render();
       },
     });
 
@@ -349,7 +504,8 @@
       h('p', { text: c.address }),
       h('p', { text: `Tel: ${c.tel}` }),
       h('p', {}, 'E-mail: ', h('a', { href: `mailto:${c.email}`, text: c.email })),
-      h('p', { class: 'footer-copy', text: c.copyright })));
+      // 논문 카드 사진 가운데 출처 표시가 조건인 것(CC BY, CC BY-SA)이 있어, 출처 페이지로 가는 링크를 둡니다
+      h('p', { class: 'footer-copy' }, c.copyright, ' · ', h('a', { href: 'credits.html', text: 'Image credits' }))));
   })();
 
   /* ───────── 하위 페이지 그리기 ───────── */
@@ -357,12 +513,18 @@
     kicker ? h('p', { class: 'page-kicker', text: kicker }) : null,
     h('h1', { class: 'page-title', text: title }));
 
-  // 내용 한 줄 = 블록 하나. 스크롤하면 화면 가운데에 온 블록이 커지고 앞뒤 블록은 작아집니다 (아래 '스크롤 강조' 참고)
-  function entryList(list, fill) {
+  // 내용 한 줄 = 블록 하나. 모든 줄이 같은 크기로 또렷하게 보입니다.
+  // linkOf 가 주소를 돌려주는 줄은 블록 전체가 링크가 되어, 누르면 새 창으로 열립니다
+  function entryList(list, fill, linkOf) {
     return h('ol', { class: 'entry-list' }, list.map((item, i) => {
-      const block = h('div', { class: 'entry', style: `--i:${Math.min(i, 10)}` });
+      const href = linkOf ? linkOf(item) : '';
+      const block = h(href ? 'a' : 'div', {
+        class: href ? 'entry entry-link' : 'entry', style: `--i:${Math.min(i, 10)}`,
+        href: href || null, target: href ? '_blank' : null, rel: href ? 'noopener' : null,
+      });
       fill(block, item);
-      return h('li', { class: 'focus-item' }, block);
+      if (href) block.append(h('span', { class: 'entry-go', 'aria-hidden': 'true', text: '↗' }));
+      return h('li', null, block);
     }));
   }
 
@@ -420,42 +582,34 @@
       })));
   }
 
-  // MEMBERS > STUDENTS: 흩어져 있다가 모이고, 마우스를 올리면 커집니다
+  // MEMBERS > STUDENTS: 처음에는 사진·이름·연구 분야만 요약해서 보여 주고, 누르면 그 사람의 자세한 정보(학력)가 아래로 펼쳐집니다
+  let memberSeq = 0;
   function memberCard(person) {
-    const avatar = h('div', { class: 'member-avatar', 'aria-hidden': 'true' });
+    const avatar = h('span', { class: 'member-avatar', 'aria-hidden': 'true' });
     if (person.photo) avatar.append(h('img', { src: person.photo, alt: '' }));
     else putPixel(avatar, person.avatar || 'laptop');
-    const slot = h('div', { class: 'member-slot', tabindex: '0' },
-      h('article', { class: 'member-card' },
-        avatar,
-        h('div', { class: 'member-body' },
-          h('h3', { class: 'member-name', text: person.name }),
+    const id = `member-more-${memberSeq++}`;
+    const more = h('div', { class: 'member-more', id },
+      h('div', { class: 'member-more-in' },
+        h('div', { class: 'member-detail' },
           h('p', { class: 'member-label', text: 'Education' }),
           person.education.map((line) => h('p', { class: 'member-text', text: line })),
           h('p', { class: 'member-label', text: 'Research Area' }),
           h('p', { class: 'member-text', text: person.area }))));
-
-    // 커질 때 화면 밖이나 메뉴바 밑으로 나가지 않도록, 어느 쪽을 기준으로 커질지 정합니다
-    const setOrigin = () => {
-      const card = slot.firstChild;
-      const grid = slot.parentElement.getBoundingClientRect();
-      const r = slot.getBoundingClientRect();
-      const zoom = parseFloat(getComputedStyle(card).getPropertyValue('--zoom')) || 1;
-      const free = grid.width - r.width;
-      const ox = free > 4 ? clamp((r.left - grid.left) / free, 0, 1) : 0.5;
-      const extra = r.height * (zoom - 1);
-      let oy = 0.5;
-      if (extra > 0) {
-        const top = $('.site-header').getBoundingClientRect().bottom + 10;
-        const maxOy = (r.top - top) / extra;
-        const minOy = 1 - (window.innerHeight - 10 - r.bottom) / extra;
-        oy = clamp(clamp(0.5, minOy, 1), 0, clamp(maxOy, 0, 1));
-      }
-      card.style.setProperty('--ox', `${(ox * 100).toFixed(1)}%`);
-      card.style.setProperty('--oy', `${(oy * 100).toFixed(1)}%`);
-    };
-    slot.addEventListener('pointerenter', setOrigin);
-    slot.addEventListener('focus', setOrigin);
+    more.inert = true; // 접혀 있는 동안에는 안의 글을 읽거나 고를 수 없게 합니다
+    const head = h('button', { type: 'button', class: 'member-head', 'aria-expanded': 'false', 'aria-controls': id },
+      avatar,
+      h('span', { class: 'member-body' },
+        h('span', { class: 'member-name', text: person.name }),
+        h('span', { class: 'member-area', text: person.area })),
+      h('span', { class: 'member-chev', 'aria-hidden': 'true' }));
+    const slot = h('div', { class: 'member-slot' }, h('article', { class: 'member-card' }, head, more));
+    head.addEventListener('click', () => {
+      const open = !slot.classList.contains('is-open');
+      slot.classList.toggle('is-open', open);
+      head.setAttribute('aria-expanded', String(open));
+      more.inert = !open;
+    });
     return slot;
   }
 
@@ -507,23 +661,50 @@
   // PUBLICATION · PROJECT · AWARD: 메뉴에서 하위 항목(예: Journal)을 고르면 그 부분만 보여 줍니다
   const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  function renderSections(root, kicker, title, data, sub, fill) {
+  function renderSections(root, kicker, title, data, sub, fill, linkOf, lead) {
     const all = Object.entries(data);
     const one = all.find(([name]) => slug(name) === sub);
     root.append(one ? pageHead(kicker, one[0]) : pageHead('', title));
+    if (!one && lead) root.append(...lead()); // 전체 보기에서만 맨 위에 덧붙는 부분 (Selected Papers)
     (one ? [one] : all).forEach(([section, list]) => {
       if (!one) root.append(h('h2', { class: 'section-title', text: section }));
-      root.append(entryList(list, fill));
+      root.append(entryList(list, fill, linkOf));
     });
   }
 
+  // PUBLICATION 맨 위: data.js 에서 selected: true 를 적은 논문들
+  function selectedPapers() {
+    const picks = PAPERS.filter((p) => p.selected);
+    if (!picks.length) return [];
+    return [
+      h('h2', { class: 'section-title', text: 'Selected Papers' }),
+      h('div', { class: 'sel-grid' }, picks.map((p, i) => {
+        let fig = null;
+        const src = p.figure || p.image;
+        if (src) {
+          const img = h('img', { src, alt: '', decoding: 'async' });
+          fig = h('span', { class: p.figure ? 'sel-fig' : 'sel-fig is-photo' }, img);
+          img.addEventListener('error', () => fig.remove(), { once: true });
+        }
+        return h(p.link ? 'a' : 'div', {
+          class: 'sel-card', style: `--i:${i}`,
+          href: p.link || null, target: p.link ? '_blank' : null, rel: p.link ? 'noopener' : null,
+        },
+          fig,
+          h('span', { class: 'sel-venue', text: [p.venue, p.year].filter(Boolean).join(' · ') }),
+          h('strong', { class: 'sel-title', text: p.title }),
+          p.authors ? h('span', { class: 'sel-authors', text: p.authors }) : null,
+          p.link ? h('span', { class: 'sel-go', text: 'View paper ↗' }) : null);
+      })),
+    ];
+  }
+
   function renderPublication(root, sub) {
-    renderSections(root, 'PUBLICATION', 'Publication', DATA.publications, sub, (li, text) => {
+    renderSections(root, 'PUBLICATION', 'Publication', PUBS, sub, (block, p) => {
       // 따옴표 안의 논문 제목만 굵게 보여 줍니다
-      const m = text.match(/^(.*?)["“]([^"”]+)["”]\s*(.*)$/);
-      if (m) li.append(m[1], h('strong', { text: m[2] }), ' ', m[3]);
-      else li.textContent = text;
-    });
+      if (p.titleRaw) block.append(p.pre, h('strong', { text: p.titleRaw }), ' ', p.rest);
+      else block.append(p.text);
+    }, (p) => p.link, selectedPapers); // 줄을 누르면 그 논문의 소개 페이지(학술지·학회)가 새 창으로 열립니다
   }
 
   function renderProject(root, sub) {
@@ -568,6 +749,19 @@
     return { year: String(y.year), photos };
   });
 
+  const FOLDER_TONES = [['#93ADDA', '#4F6FA8'], ['#FBE3BD', '#DDB077'], ['#DCE5F3', '#7B9ACC']]; // 폴더 뒤판 색 (연도마다 돌아가며 씁니다)
+  // Game mode 폴더: 점(도트)으로 직접 그린 그림입니다. 숫자는 [x, y, 너비, 높이, 색] 이고 한 칸이 점 하나입니다 (색은 pixels.js 와 같은 팔레트)
+  const pxArt = (w, hgt, rects) => `<svg class="pxf" viewBox="0 0 ${w} ${hgt}" preserveAspectRatio="none" aria-hidden="true">${
+    rects.map((r) => `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="${r[4]}"/>`).join('')}</svg>`;
+  const PXF_BACK = pxArt(24, 20, [
+    [1, 0, 9, 1, '#1F2338'], [0, 1, 1, 18, '#1F2338'], [10, 1, 1, 1, '#1F2338'], [11, 2, 12, 1, '#1F2338'], [23, 3, 1, 16, '#1F2338'], [1, 19, 22, 1, '#1F2338'],
+    [1, 1, 9, 1, '#DEC384'], [1, 2, 10, 1, '#DAA464'], [1, 3, 22, 16, '#DAA464'], [11, 3, 12, 1, '#DEC384'],
+  ]);
+  const PXF_FRONT = pxArt(24, 14, [
+    [1, 0, 22, 1, '#1F2338'], [0, 1, 1, 12, '#1F2338'], [23, 1, 1, 12, '#1F2338'], [1, 13, 22, 1, '#1F2338'],
+    [1, 1, 22, 12, '#DEC384'], [1, 1, 22, 1, '#F7F2DE'], [1, 12, 22, 1, '#DAA464'], [22, 2, 1, 10, '#DAA464'],
+    [3, 4, 8, 3, '#F7F2DE'], [4, 5, 4, 1, '#767F9E'], [3, 9, 1, 1, '#DAA464'], [5, 9, 1, 1, '#DAA464'], [7, 9, 1, 1, '#DAA464'],
+  ]);
   const menuFolders = []; // ALBUM 메뉴 안에 있는 폴더들
   const FP_POSE = [
     { x: -52, y: -50, r: -21 }, // 왼쪽 사진
@@ -628,6 +822,8 @@
     link.addEventListener('pointerleave', close);
     link.addEventListener('focus', open);
     link.addEventListener('blur', close);
+    $('.folder-back', link).innerHTML = PXF_BACK;   // Formal mode 에서는 숨겨 두고(style.css) Game mode 에서만 보입니다
+    $('.folder-front', link).innerHTML = PXF_FRONT;
     return { link, folder };
   }
 
@@ -640,6 +836,8 @@
   ALBUM.forEach((yd, i) => {
     const f = buildFolder(yd, 'mega-item');
     f.link.style.setProperty('--i', String(i));
+    f.link.style.setProperty('--c1', FOLDER_TONES[i % FOLDER_TONES.length][0]);
+    f.link.style.setProperty('--c2', FOLDER_TONES[i % FOLDER_TONES.length][1]);
     menuFolders.push(f.folder);
     $('#albumMenu').append(f.link);
   });
@@ -666,8 +864,8 @@
   });
 
   /* ───────── 앨범 (Formal mode): 연도 폴더 → 행사 포스트잇 → 사진 더미 ─────────
-     1) 연도마다 폴더가 하나 있고, 그 안에 행사 제목을 적은 포스트잇이 꽂혀 있습니다. 마우스를 올리면 뚜껑이 젖혀지고 포스트잇이 펼쳐집니다
-        (beUI 의 Project Folder 와 같은 치수·각도입니다)
+     1) 연도마다 반투명 유리 폴더가 하나 있고, 그 안에 행사 카드(사진 + 제목)가 꽂혀 있습니다. 마우스를 올리면 유리판이 앞으로 기울고
+        마우스를 따라 살짝 돌며, 카드가 부채꼴로 올라옵니다 (Scrolltide 의 Vellum 을 참고해 새로 만든 모양. "+" 버튼은 넣지 않았습니다)
      2) 폴더를 누르면 포스트잇이 화면 가운데로 날아와 크게 놓입니다
      3) 포스트잇(행사)을 누르면 그 한 장만 남고 나머지는 왼쪽으로 밀려 나간 뒤, 그 행사의 사진이 한 더미로 나타납니다
         맨 앞 사진을 누르거나 끌어서 던지면 맨 뒤로 가고 다음 사진이 앞으로 옵니다 (Bencho 의 Card swap 과 같은 방식).
@@ -675,6 +873,7 @@
      Esc 를 누르면 한 단계씩 돌아갑니다. 사진과 글은 data.js 의 album 에서 그대로 가져옵니다 */
   const albumDesk = (() => {
     const TINTS = ['#DCE5F3', '#FBE3BD', '#C9D8F0', '#FFF1D6', '#E7ECF6']; // 포스트잇 색
+
     const MINI = 0.58; // 폴더 안의 포스트잇은 큰 포스트잇을 이만큼 줄인 것입니다
     let ti = 0;
     const YEARS = DATA.album.map((y) => ({
@@ -713,14 +912,18 @@
         const shown = y.events.slice(0, 5);
         const minis = shown.map((e, i) => {
           const f = fan(i, shown.length);
+          // 폴더 안의 카드 한 장 = 행사 하나: 그 행사의 첫 사진 위에 제목과 날짜를 얹습니다 (사진이 없으면 포스트잇 색 바탕)
           const el = h('span', {
             class: 'pf-note',
-            style: `--x0:${f.x}px;--y0:${f.y}px;--r0:${f.r}deg;--s0:${f.s};--o0:${f.o};--x1:${(f.x * 1.4).toFixed(1)}px;--y1:${f.y - 8}px;--r1:${(f.r * 1.3).toFixed(1)}deg;--s1:${(f.s * 1.02).toFixed(3)};--o1:${Math.min(1, f.o + 0.18)};z-index:${f.z}`,
-          }, note(e));
+            style: `--x0:${f.x}px;--y0:${f.y}px;--r0:${f.r}deg;--s0:${f.s};--o0:${f.o};--x1:${(f.x * 1.42).toFixed(1)}px;--y1:${f.y - 40}px;--r1:${(f.r * 1.45).toFixed(1)}deg;--s1:${(f.s * 1.04).toFixed(3)};--o1:1;z-index:${f.z}`,
+          }, h('span', { class: e.photos[0] ? 'vf' : 'vf no-img', style: `--tint:${e.tint}` },
+            e.photos[0] ? thumbImg(e.photos[0], '') : null,
+            h('span', { class: 'vf-cap' }, h('b', { text: e.ev.title }), h('i', { text: e.ev.date }))));
           return { el, f };
         });
         const photos = y.events.reduce((s, e) => s + e.photos.length, 0);
-        const btn = h('button', { type: 'button', class: 'pf', 'aria-haspopup': 'dialog', 'aria-label': `${y.year} album, ${plural(y.events.length, 'event')}` },
+        const tone = FOLDER_TONES[folders.size % FOLDER_TONES.length];
+        const btn = h('button', { type: 'button', class: 'pf', style: `--c1:${tone[0]};--c2:${tone[1]}`, 'aria-haspopup': 'dialog', 'aria-label': `${y.year} album, ${plural(y.events.length, 'event')}` },
           h('span', { class: 'pf-back' }),
           h('span', { class: 'pf-files' }, minis.map((m) => m.el)),
           h('span', { class: 'pf-lid' },
@@ -730,7 +933,14 @@
         const sync = () => btn.classList.toggle('is-open', fo.hover || fo.focus || Boolean(ov && ov.fo === fo));
         fo.sync = sync;
         btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { fo.hover = true; sync(); } });
-        btn.addEventListener('pointerleave', () => { fo.hover = false; sync(); });
+        btn.addEventListener('pointerleave', () => { fo.hover = false; sync(); btn.style.setProperty('--tx', '0deg'); btn.style.setProperty('--ty', '0deg'); });
+        // 유리판이 마우스를 따라 살짝 돕니다
+        btn.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse' || reduceMotion) return;
+          const r = btn.getBoundingClientRect();
+          btn.style.setProperty('--tx', `${(((e.clientX - r.left) / r.width - 0.5) * 16).toFixed(2)}deg`);
+          btn.style.setProperty('--ty', `${(((e.clientY - r.top) / r.height - 0.5) * -12).toFixed(2)}deg`);
+        });
         btn.addEventListener('focus', () => { fo.focus = true; sync(); });
         btn.addEventListener('blur', () => { fo.focus = false; sync(); });
         btn.addEventListener('click', () => expand(y.year));
@@ -1063,9 +1273,10 @@
     };
   })();
 
-  /* ───────── 스크롤 강조 ─────────
-     화면 가운데(강조선)에 가까운 블록일수록 크고 또렷하게, 멀수록 작고 흐리게 보여 줍니다.
-     맨 위와 맨 아래 블록은 화면 가운데까지 올 수 없으므로, 그 구간에서는 강조선이 블록 쪽으로 마중 나갑니다. */
+  /* ───────── 스크롤 강조 (연혁) ─────────
+     화면 가운데(강조선)에 가까운 줄일수록 진하고 조금 크게, 멀수록 살짝 흐리고 작게 보여 줍니다.
+     맨 위와 맨 아래 줄은 화면 가운데까지 올 수 없으므로, 그 구간에서는 강조선이 그 줄 쪽으로 마중 나갑니다.
+     (논문·과제·수상 목록은 강조 없이 전부 또렷하게 보여 줍니다) */
   const focus = (() => {
     let items = [];
     let dirty = true;
@@ -1099,17 +1310,12 @@
           const ramp = Math.max(Math.min((b - maxScroll - mid) * 1.1, maxScroll * 0.6), 1);
           line += (b - line) * clamp(1 - (maxScroll - sy) / ramp, 0, 1);
         }
-        const fall = clamp(vh * 0.34, 200, 340);
+        const fall = clamp(vh * 0.18, 120, 170); // 줄 간격이 좁아서, 가운데 한 줄만 진해지도록 범위를 좁게 잡습니다
         const still = maxScroll < 4; // 스크롤할 것이 없는 짧은 페이지는 전부 또렷하게
-        const fallTl = clamp(vh * 0.18, 120, 170); // 연혁은 줄 간격이 좁아서, 가운데 한 줄만 진해지도록 범위를 좁힙니다
         items.forEach((el, i) => {
-          const tl = el.classList.contains('tl-item');
-          let f = still ? 1 : 1 - clamp(Math.abs(centers[i] - line) / (tl ? fallTl : fall), 0, 1);
+          let f = still ? 1 : 1 - clamp(Math.abs(centers[i] - line) / fall, 0, 1);
           f = f * f * (3 - 2 * f);
-          // 연혁은 CSS 가 --f (0~1) 를 받아 동그라미·연도·내용을 살짝만 바꿉니다
-          if (tl) { el.style.setProperty('--f', f.toFixed(3)); return; }
-          el.style.transform = `scale(${(0.86 + 0.14 * f).toFixed(4)})`;
-          el.style.opacity = (0.4 + 0.6 * f).toFixed(3);
+          el.style.setProperty('--f', f.toFixed(3)); // CSS 가 --f (0~1) 를 받아 동그라미·연도·내용을 살짝만 바꿉니다
         });
       },
     });

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GMILAB | Game and Machine Intelligence Lab</title>
-  <!-- 3D(three.js)를 쓰는 곳: 홈의 주제 모형(stage.js)과 Game mode 앨범 복도(hall.js). 필요할 때만 내려받습니다 -->
+  <!-- 3D(three.js)를 쓰는 곳: Game mode 앨범 복도(hall.js). 필요할 때만 내려받습니다 -->
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +21,7 @@
       document.documentElement.dataset.icons = 'flat'; // Formal mode의 그림: 플랫 벡터
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261213c">
+  <link rel="stylesheet" href="style.css?v=20261219k">
 </head>
 <body class="is-loading">
 
@@ -123,6 +123,10 @@
       </ul>
     </nav>
 
+    <!-- 펼침 메뉴의 바탕: 메뉴가 열리면 화면 폭 전체로 내려오고, 그 아래 화면은 살짝 어두워집니다 -->
+    <div class="mega-back" aria-hidden="true"></div>
+    <div class="mega-dim" aria-hidden="true"></div>
+
     <div class="header-side">
     <!-- 모드 스위치: FORMAL(기본) ↔ GAME -->
     <button type="button" class="mode-switch" id="modeSwitch" role="switch" aria-checked="false" aria-label="Game mode">
@@ -142,7 +146,8 @@
         <h1 class="welcome reveal" style="--i:0">Welcome to the Game and Machine Intelligence Lab.</h1>
         <div class="hero-grid">
           <nav class="roll reveal" id="roll" style="--i:1" aria-label="Research Area"></nav>
-          <div class="topic-stage reveal" id="topicStage" style="--i:2" aria-hidden="true"></div>
+          <!-- 주제별 논문 카드 3장이 여기에 펼쳐집니다 (script.js 의 fan). 예전의 3D·도트 모형(stage.js)은 쓰지 않습니다 -->
+          <div class="topic-stage reveal" id="topicStage" style="--i:2"></div>
         </div>
         <button class="scroll-cue" id="scrollCue" type="button">
           <span>SCROLL</span>
@@ -152,7 +157,11 @@
 
       <!-- 스크롤하면 보이는 부분: 대표 사진 + 수상 소식 -->
       <div class="home-grid" id="homeMore">
-        <section class="awards on-scroll" aria-label="Awards">
+        <section class="awards on-scroll" aria-labelledby="homeAwardsTitle">
+          <div class="home-head">
+            <h2 class="home-title" id="homeAwardsTitle">Awards</h2>
+            <a class="home-more" href="#/award">View all →</a>
+          </div>
           <div class="carousel" id="carousel" tabindex="0" role="listbox" aria-label="Awards. Drag or use the arrow keys to browse.">
             <ul class="carousel-track" id="carouselTrack"></ul>
           </div>
@@ -167,11 +176,10 @@
 
   <footer class="site-footer" id="siteFooter"></footer>
 
-  <script src="data.js?v=20261213c"></script>
-  <script src="pixels.js?v=20261213c"></script>
-  <script src="flats.js?v=20261213c"></script>
-  <script src="stage.js?v=20261213c"></script>
-  <script src="hall.js?v=20261213c"></script>
-  <script src="script.js?v=20261213c"></script>
+  <script src="data.js?v=20261219k"></script>
+  <script src="pixels.js?v=20261219k"></script>
+  <script src="flats.js?v=20261219k"></script>
+  <script src="hall.js?v=20261219k"></script>
+  <script src="script.js?v=20261219k"></script>
 </body>
 </html>

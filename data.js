@@ -10,11 +10,12 @@ window.GMILAB = {
      가운데 큰 그림은 모드마다 다릅니다 (stage.js):
        model = Formal mode의 3D 모형. models/ 폴더의 .glb 파일 이름 (sculta 로 만든 것, 스크립트는 같은 이름의 .sculta)
        stack = Game mode의 스프라이트 스태킹 모형. stage.js 의 STACKS 에 있는 이름 (stick = 조종기, gridworld = 격자 세계, gears = 톱니바퀴)
-     model 이나 stack 을 지우면 그 모드에서는 main 에 적은 아이콘이 대신 나옵니다 */
+     model 이나 stack 을 지우면 그 모드에서는 main 에 적은 아이콘이 대신 나옵니다
+     key = 이 주제의 논문을 찾을 때 쓰는 이름. 주제를 누르면 아래 publications 에서 topics 에 이 이름이 적힌 논문 중 3편이 무작위로 카드로 나옵니다 */
   topics: [
-    { name: 'GAME', main: 'controller', model: 'game', stack: 'stick' },
-    { name: 'REINFORCEMENT LEARNING', main: 'robot', model: 'rl', stack: 'gridworld' },
-    { name: 'OPTIMIZATION', main: 'chart', model: 'optimization', stack: 'gears' },
+    { name: 'GAME', key: 'game', main: 'controller', model: 'game', stack: 'stick' },
+    { name: 'REINFORCEMENT LEARNING', key: 'rl', main: 'robot', model: 'rl', stack: 'gridworld' },
+    { name: 'OPTIMIZATION', key: 'optimization', main: 'chart', model: 'optimization', stack: 'gears' },
   ],
 
   /* MEMBERS > PROFESSOR */
@@ -133,39 +134,131 @@ window.GMILAB = {
   /* MEMBERS > ALUMNI (기존 사이트에도 아직 내용이 없습니다). students 의 people 과 같은 모양으로 넣으면 됩니다 */
   alumni: [],
 
-  /* PUBLICATION */
+  /* PUBLICATION. 논문 한 편 = { text, venue, year, ... }
+       text     = 목록에 그대로 나오는 서지 정보 (따옴표 안이 논문 제목)
+       venue    = 학술지·학회 이름, year = 연도 (홈의 카드와 Selected Papers 에 나옵니다)
+       link     = 눌렀을 때 열리는 논문 페이지 (PDF 가 아니라 학술지·학회·arXiv 의 논문 소개 페이지). 없으면 지우면 됩니다
+       topics   = 홈에서 어느 주제를 눌렀을 때 나올지: 'game', 'rl', 'optimization' (여러 개 가능, 없으면 홈에는 나오지 않습니다)
+       figure   = 논문 대표 그림 파일. 예) figure: 'photos/papers/mcts.png'  (없으면 주제 아이콘이 대신 나옵니다)
+       image    = 논문 그림을 쓸 수 없을 때 대신 넣는 관련 사진 (칸을 가득 채워 나옵니다). 지금은 게임·대회 사진이 들어 있습니다 (출처: credits.html). 사진을 바꾸면 credits.html 과 photos/papers/CREDITS.md 의 출처도 같이 고쳐 주세요. figure 가 있으면 figure 가 먼저 나옵니다
+       (figure) 지금 들어 있는 그림은 CC BY 4.0 으로 공개된 논문의 그림을 줄인 것입니다 (출처: photos/papers/CREDITS.md). 다른 논문의 그림을 넣을 때는 그 학술지의 재사용 조건을 먼저 확인하세요
+       selected = true 를 적은 논문이 PUBLICATION 맨 위 'Selected Papers' 에 나옵니다 (3편 정도. 바꾸려면 이 줄만 옮기면 됩니다) */
   publications: {
     Journal: [
-      'D.H. Lee, CW Ahn and M.-J. Kim*, "Exploring Diversity–Performance Tradeoffs with Diffusion Co-evolution in StarCraft II," Mathematics, Dec. 2026. (IF: 2.3, 5.6%, JCR 2025)',
-      'Y.E. Min, M.-J. Kim*, "Model-Based Posterior Correction for Isolating Structurally Indistinguishable Faults," Mathematics, 14(21):3857, Oct. 2026. (IF: 2.3, 5.6%, JCR 2025)',
-      'JS Kim, M.-J. Kim*, CW Ahn*, "Quantum Genetic Algorithm with Dynamic Encoding Scheme," Informatica, 37(3), 597-619, Aug. 2026. (IF: 3.2, 4.2%, JCR 2025)',
-      'T Kim, H Lee, CW Ahn*, M.-J. Kim*, "Repulsive Guidance for Memorization Mitigation in Text-to-Music Diffusion Models," Mathematics, 14(9):1512, Apr. 2026. (IF: 2.3, 5.6%, JCR 2025)',
-      'G Cho, M.-J. Kim*, CW Ahn*, "A Dual-Branch Spatio-Temporal Feature Differencing Method for Robust rPPG Estimation," Mathematics, 13(23):3830, Nov. 2025. (IF: 2.2, 5.9%, JCR 2024)',
-      'H.Y. Jo, M.-J. Kim*, "Evolutionary Sampling for Knowledge Distillation in Multi-Agent Reinforcement Learning," Mathematics, 13(17):2734, Aug. 2025. (IF: 2.2, 5.9%, JCR 2024)',
-      'T. Kim, M.-J. Kim*, CW Ahn*, "PF2N: Periodicity–Frequency Fusion Network for Multi-Instrument Music Transcription," Mathematics, 13(11):1708, May. 2025. (IF: 2.2, 5.9%, JCR 2024)',
-      'T. Kim, M.-J. Kim*, CW Ahn*, “Multi-Task Learning based Temporal Pattern Matching Network for Guitar Tablature Transcription,” Neural Computing and Applications, 37, pp. 12083–12102, Mar. 2025. (IF:4.5, 26.1%, JCR2023)',
-      'Y.K. Jwa, C.W. Ahn*, M.-J. Kim*, "EGNAS: Efficient Graph Neural Architecture Search Through Evolutionary Algorithm," Mathematics, 12(23):3828, Dec. 2024. (IF: 2.3, 4.2%, JCR 2023)',
-      'C.M. Lee, C.W. Ahn*, M.-J. Kim*, "Feature Optimization and Dropout in Genetic Programming for Data-Limited Image Classification," Mathematics, 12(23):3661, Nov. 2024. (IF: 2.3, 4.2%, JCR 2023)',
-      'T. Kim, D Lee, M.-J. Kim*, CW Ahn*, “Polyphonic Piano Music Transcription System Exploiting Mutual Correlations of Different Musical Note States,” IEEE Access, vol. 12, pp. 93689 - 93700, Jul. 2024. (IF: 3.4, 34.7%, JCR 2023)',
-      'M.-J. Kim, D Lee, JS Kim, and CW Ahn, “Surrogate-assisted Monte Carlo Tree Search for real-time video games,” Engineering Applications of Artificial Intelligence, vol. 133, part B pp. 108152, Jul. 2024. (IF: 7.5, 2.5%, JCR2023)',
-      'M.-J. Kim, JS. Kim, and CW Ahn, “Evolving Population Method for Real-time Reinforcement Learning,” Expert Systems with Applications, vol. 229, pp. 120493, Nov. 2023. (IF: 8.5, 6.4%, JCR2022)',
-      'M.-J. Kim, H. Park, and CW Ahn, “Nondominated Policy-guided Learning in Multi-objective Reinforcement Learning,” Electronics,11(7), 1069, Mar. 2022. (IF: 2.690, 50.3%, JCR2021)',
-      'D.H. Lee, M.-J. Kim and CW Ahn, “Predicting combat outcomes and optimizing armies in StarCraft II by deep learning,” Expert Systems with Applications, vol. 185, pp. 115592, Dec. 2021. (IF: 6.954, 8.6%, JCR 2020)',
-      'M.-J. Kim, JS Kim, S.J. Kim, M. Kim and CW Ahn, “Genetic State-Grouping Algorithm for Deep Reinforcement Learning,” Expert Systems with Applications, vol. 161, pp. 113695, Dec. 2020. (IF: 5.452, 1.8%, JCR 2019)',
-      'S. Lim, M.-J. Kim, CW Ahn, “A Genetic Algorithm (GA) Approach to the Portfolio Design Based on Market Movements and Asset Valuations,” IEEE Access, vol. 8, pp.140234-140249, Jul. 2020. (IF: 3.745, 22.1%, JCR 2019)',
-      'M.-J. Kim, K.-J. Kim, S.-J. Kim and A. K. Dey, “Performance Evaluation Gaps in a Real-Time Strategy Game between Human and Artificial Intelligence Players,” IEEE Access, Jan. 2018.(IF:3.557, 15.8%, JCR 2017)',
-      'S. Farooq, I.-S. Oh, M.-J. Kim, and K.-J. Kim, “StarCraft AI Competition: A Step Toward Human-Level AI for Real-Time Strategy Games,” AI Magazine, Summer, 2016. (IF: 0.628, 82.6%, JCR 2015)',
+      {
+        text: 'D.H. Lee, CW Ahn and M.-J. Kim*, "Exploring Diversity–Performance Tradeoffs with Diffusion Co-evolution in StarCraft II," Mathematics, Dec. 2026. (IF: 2.3, 5.6%, JCR 2025)',
+        venue: 'Mathematics', year: 2026, link: 'https://doi.org/10.3390/math14244642', image: 'photos/papers/game/rts-battle.jpg', topics: ['game', 'optimization'],
+      },
+      {
+        text: 'Y.E. Min, M.-J. Kim*, "Model-Based Posterior Correction for Isolating Structurally Indistinguishable Faults," Mathematics, 14(21):3857, Oct. 2026. (IF: 2.3, 5.6%, JCR 2025)',
+        venue: 'Mathematics', year: 2026, link: 'https://doi.org/10.3390/math14213857',
+      },
+      {
+        text: 'JS Kim, M.-J. Kim*, CW Ahn*, "Quantum Genetic Algorithm with Dynamic Encoding Scheme," Informatica, 37(3), 597-619, Aug. 2026. (IF: 3.2, 4.2%, JCR 2025)',
+        venue: 'Informatica', year: 2026, link: 'https://doi.org/10.15388/26-INFOR639', figure: 'photos/papers/2026-quantum-ga.jpg', topics: ['optimization'],
+      },
+      {
+        text: 'T Kim, H Lee, CW Ahn*, M.-J. Kim*, "Repulsive Guidance for Memorization Mitigation in Text-to-Music Diffusion Models," Mathematics, 14(9):1512, Apr. 2026. (IF: 2.3, 5.6%, JCR 2025)',
+        venue: 'Mathematics', year: 2026, link: 'https://doi.org/10.3390/math14091512',
+      },
+      {
+        text: 'G Cho, M.-J. Kim*, CW Ahn*, "A Dual-Branch Spatio-Temporal Feature Differencing Method for Robust rPPG Estimation," Mathematics, 13(23):3830, Nov. 2025. (IF: 2.2, 5.9%, JCR 2024)',
+        venue: 'Mathematics', year: 2025, link: 'https://doi.org/10.3390/math13233830',
+      },
+      {
+        text: 'H.Y. Jo, M.-J. Kim*, "Evolutionary Sampling for Knowledge Distillation in Multi-Agent Reinforcement Learning," Mathematics, 13(17):2734, Aug. 2025. (IF: 2.2, 5.9%, JCR 2024)',
+        venue: 'Mathematics', year: 2025, link: 'https://doi.org/10.3390/math13172734', figure: 'photos/papers/2025-evolutionary-sampling-kd.png', topics: ['rl'],
+      },
+      {
+        text: 'T. Kim, M.-J. Kim*, CW Ahn*, "PF2N: Periodicity–Frequency Fusion Network for Multi-Instrument Music Transcription," Mathematics, 13(11):1708, May. 2025. (IF: 2.2, 5.9%, JCR 2024)',
+        venue: 'Mathematics', year: 2025, link: 'https://doi.org/10.3390/math13111708',
+      },
+      {
+        text: 'T. Kim, M.-J. Kim*, CW Ahn*, “Multi-Task Learning based Temporal Pattern Matching Network for Guitar Tablature Transcription,” Neural Computing and Applications, 37, pp. 12083–12102, Mar. 2025. (IF:4.5, 26.1%, JCR2023)',
+        venue: 'Neural Computing and Applications', year: 2025, link: 'https://doi.org/10.1007/s00521-025-11148-y',
+      },
+      {
+        text: 'Y.K. Jwa, C.W. Ahn*, M.-J. Kim*, "EGNAS: Efficient Graph Neural Architecture Search Through Evolutionary Algorithm," Mathematics, 12(23):3828, Dec. 2024. (IF: 2.3, 4.2%, JCR 2023)',
+        venue: 'Mathematics', year: 2024, link: 'https://doi.org/10.3390/math12233828', figure: 'photos/papers/2024-egnas.png', topics: ['optimization'],
+      },
+      {
+        text: 'C.M. Lee, C.W. Ahn*, M.-J. Kim*, "Feature Optimization and Dropout in Genetic Programming for Data-Limited Image Classification," Mathematics, 12(23):3661, Nov. 2024. (IF: 2.3, 4.2%, JCR 2023)',
+        venue: 'Mathematics', year: 2024, link: 'https://doi.org/10.3390/math12233661', figure: 'photos/papers/2024-fod-gp.png', topics: ['optimization'],
+      },
+      {
+        text: 'T. Kim, D Lee, M.-J. Kim*, CW Ahn*, “Polyphonic Piano Music Transcription System Exploiting Mutual Correlations of Different Musical Note States,” IEEE Access, vol. 12, pp. 93689 - 93700, Jul. 2024. (IF: 3.4, 34.7%, JCR 2023)',
+        venue: 'IEEE Access', year: 2024, link: 'https://doi.org/10.1109/ACCESS.2024.3425167',
+      },
+      {
+        text: 'M.-J. Kim, D Lee, JS Kim, and CW Ahn, “Surrogate-assisted Monte Carlo Tree Search for real-time video games,” Engineering Applications of Artificial Intelligence, vol. 133, part B pp. 108152, Jul. 2024. (IF: 7.5, 2.5%, JCR2023)',
+        venue: 'Engineering Applications of Artificial Intelligence', year: 2024, link: 'https://doi.org/10.1016/j.engappai.2024.108152', image: 'photos/papers/game/players-keyboards.jpg', topics: ['game'], selected: true,
+      },
+      {
+        text: 'M.-J. Kim, JS. Kim, and CW Ahn, “Evolving Population Method for Real-time Reinforcement Learning,” Expert Systems with Applications, vol. 229, pp. 120493, Nov. 2023. (IF: 8.5, 6.4%, JCR2022)',
+        venue: 'Expert Systems with Applications', year: 2023, link: 'https://doi.org/10.1016/j.eswa.2023.120493', image: 'photos/papers/game/rts-map.jpg', topics: ['rl'], selected: true,
+      },
+      {
+        text: 'M.-J. Kim, H. Park, and CW Ahn, “Nondominated Policy-guided Learning in Multi-objective Reinforcement Learning,” Electronics,11(7), 1069, Mar. 2022. (IF: 2.690, 50.3%, JCR2021)',
+        venue: 'Electronics', year: 2022, link: 'https://doi.org/10.3390/electronics11071069', figure: 'photos/papers/2022-nondominated-policy.png', topics: ['rl', 'optimization'],
+      },
+      {
+        text: 'D.H. Lee, M.-J. Kim and CW Ahn, “Predicting combat outcomes and optimizing armies in StarCraft II by deep learning,” Expert Systems with Applications, vol. 185, pp. 115592, Dec. 2021. (IF: 6.954, 8.6%, JCR 2020)',
+        venue: 'Expert Systems with Applications', year: 2021, link: 'https://doi.org/10.1016/j.eswa.2021.115592', image: 'photos/papers/game/rts-base.jpg', topics: ['game', 'optimization'],
+      },
+      {
+        text: 'M.-J. Kim, JS Kim, S.J. Kim, M. Kim and CW Ahn, “Genetic State-Grouping Algorithm for Deep Reinforcement Learning,” Expert Systems with Applications, vol. 161, pp. 113695, Dec. 2020. (IF: 5.452, 1.8%, JCR 2019)',
+        venue: 'Expert Systems with Applications', year: 2020, link: 'https://doi.org/10.1016/j.eswa.2020.113695', image: 'photos/papers/game/fighting-crowd.jpg', topics: ['rl'],
+      },
+      {
+        text: 'S. Lim, M.-J. Kim, CW Ahn, “A Genetic Algorithm (GA) Approach to the Portfolio Design Based on Market Movements and Asset Valuations,” IEEE Access, vol. 8, pp.140234-140249, Jul. 2020. (IF: 3.745, 22.1%, JCR 2019)',
+        venue: 'IEEE Access', year: 2020, link: 'https://doi.org/10.1109/ACCESS.2020.3013097', image: 'photos/papers/game/market-laptop.jpg', topics: ['optimization'],
+      },
+      {
+        text: 'M.-J. Kim, K.-J. Kim, S.-J. Kim and A. K. Dey, “Performance Evaluation Gaps in a Real-Time Strategy Game between Human and Artificial Intelligence Players,” IEEE Access, Jan. 2018.(IF:3.557, 15.8%, JCR 2017)',
+        venue: 'IEEE Access', year: 2018, link: 'https://doi.org/10.1109/ACCESS.2018.2800016', image: 'photos/papers/game/sc2-players.jpg', topics: ['game'],
+      },
+      {
+        text: 'S. Farooq, I.-S. Oh, M.-J. Kim, and K.-J. Kim, “StarCraft AI Competition: A Step Toward Human-Level AI for Real-Time Strategy Games,” AI Magazine, Summer, 2016. (IF: 0.628, 82.6%, JCR 2015)',
+        venue: 'AI Magazine', year: 2016, link: 'https://doi.org/10.1609/aimag.v37i2.2657', image: 'photos/papers/game/esports-stage.jpg', topics: ['game'],
+      },
     ],
     Conference: [
-      'S. Ahn and M.-J. Kim*, "Duplication Favors the Linear Baseline: A Causal Test of Memorization in Time-Series Forecasting," Proceedings of the 41st Annual AAAI Conference on Artificial Intelligence (AAAI-27), 2027.',
-      'K.-J. Chang, G. Cho, W. Song, M.-J. Kim, C. Ahn, and M. Song, “Personalized EV Driving Sound Design Based on the Drivier’s Total Emotion Recognition,” The 12th International Styrian Noise, Vibration & Harshness Congress: The European Automotive Noise Conference, 2022.',
-      'M.-J. Kim, J.-H. Lee, and C. Ahn, “Genetic Optimizing Method for Real-time Monte Carlo Tree Search Problem,” The 9th International Conference on Smart Media and Applications (SMA 2020), 2020.',
-      'D. Lee, M.-J. Kim and C. Ahn, “BattleNet: Capturing Advantageous Battlefield in RTS Games,” The Thirty-Fourth AAAI Conference on Artificial Intelligence (AAAI 2020, Student Abstract), 2020.',
-      'M.-J. Kim, J. Kim, D. Lee, and CW. Ahn, “Genetic Action Sequence for Integration of Agent Actions,” The 14th International Conference on Bio-inspired Computing: Theories and Applications (BIC-TA 2019), 2019.',
-      'M.-J. Kim, J. Kim, D. Lee, S. Kim, M. Kim and CW. Ahn, “Integrating agent actions with genetic action sequence method,” ACM Genetic and Evolutionary Computation Conference(GECCO 2019), 2019.',
-      'M.-J. Kim, and C. W. Ahn, “Hybrid fighting game AI using a genetic algorithm and Monte Carlo tree search,” ACM Genetic and Evolutionary Computation Conference(GECCO 2018), Kyoto, Japan, 2018.',
-      'M.-J. Kim and K.-J. Kim, “Opponent Modeling based on Action Table for MCTS-based Fighting Game AI,” IEEE Conference on Computational Intelligence and Games(CIG 2017), 2017.',
-      'M.-J. Kim, K.-J. Kim, S.-J. Kim, and A. K. Dey, “Evaluation of StarCraft Artificial Intelligence Competition Bots by Experienced Human Players,” ACM CHI Conference Extended Abstracts on Human Factors in Computing Systems(CHI 2016), pp. 1915-1921, 2016.',
+      {
+        text: 'S. Ahn and M.-J. Kim*, "Duplication Favors the Linear Baseline: A Causal Test of Memorization in Time-Series Forecasting," Proceedings of the 41st Annual AAAI Conference on Artificial Intelligence (AAAI-27), 2027.',
+        venue: 'AAAI', year: 2027, image: 'photos/papers/game/market-screens.jpg', selected: true,
+      },
+      {
+        text: 'K.-J. Chang, G. Cho, W. Song, M.-J. Kim, C. Ahn, and M. Song, “Personalized EV Driving Sound Design Based on the Drivier’s Total Emotion Recognition,” The 12th International Styrian Noise, Vibration & Harshness Congress: The European Automotive Noise Conference, 2022.',
+        venue: 'ISNVH', year: 2022, link: 'https://doi.org/10.4271/2022-01-0972',
+      },
+      {
+        text: 'M.-J. Kim, J.-H. Lee, and C. Ahn, “Genetic Optimizing Method for Real-time Monte Carlo Tree Search Problem,” The 9th International Conference on Smart Media and Applications (SMA 2020), 2020.',
+        venue: 'SMA', year: 2020, link: 'https://doi.org/10.1145/3426020.3426030', image: 'photos/papers/game/fighting-arena.jpg', topics: ['game', 'optimization'],
+      },
+      {
+        text: 'D. Lee, M.-J. Kim and C. Ahn, “BattleNet: Capturing Advantageous Battlefield in RTS Games,” The Thirty-Fourth AAAI Conference on Artificial Intelligence (AAAI 2020, Student Abstract), 2020.',
+        venue: 'AAAI', year: 2020, link: 'https://doi.org/10.1609/aaai.v34i10.7197', image: 'photos/papers/game/rts-terrain.jpg', topics: ['game'],
+      },
+      {
+        text: 'M.-J. Kim, J. Kim, D. Lee, and CW. Ahn, “Genetic Action Sequence for Integration of Agent Actions,” The 14th International Conference on Bio-inspired Computing: Theories and Applications (BIC-TA 2019), 2019.',
+        venue: 'BIC-TA', year: 2019, link: 'https://doi.org/10.1007/978-981-15-3425-6_54', image: 'photos/papers/game/fight-stick.jpg', topics: ['rl'],
+      },
+      {
+        text: 'M.-J. Kim, J. Kim, D. Lee, S. Kim, M. Kim and CW. Ahn, “Integrating agent actions with genetic action sequence method,” ACM Genetic and Evolutionary Computation Conference(GECCO 2019), 2019.',
+        venue: 'GECCO', year: 2019, link: 'https://doi.org/10.1145/3319619.3326772', image: 'photos/papers/game/gamepad-hand.jpg', topics: ['rl'],
+      },
+      {
+        text: 'M.-J. Kim, and C. W. Ahn, “Hybrid fighting game AI using a genetic algorithm and Monte Carlo tree search,” ACM Genetic and Evolutionary Computation Conference(GECCO 2018), Kyoto, Japan, 2018.',
+        venue: 'GECCO', year: 2018, link: 'https://doi.org/10.1145/3205651.3205695', image: 'photos/papers/game/fighting-finals.jpg', topics: ['game', 'optimization'],
+      },
+      {
+        text: 'M.-J. Kim and K.-J. Kim, “Opponent Modeling based on Action Table for MCTS-based Fighting Game AI,” IEEE Conference on Computational Intelligence and Games(CIG 2017), 2017.',
+        venue: 'IEEE CIG', year: 2017, link: 'https://doi.org/10.1109/CIG.2017.8080432', image: 'photos/papers/game/fighting-screens.jpg', topics: ['game'],
+      },
+      {
+        text: 'M.-J. Kim, K.-J. Kim, S.-J. Kim, and A. K. Dey, “Evaluation of StarCraft Artificial Intelligence Competition Bots by Experienced Human Players,” ACM CHI Conference Extended Abstracts on Human Factors in Computing Systems(CHI 2016), pp. 1915-1921, 2016.',
+        venue: 'CHI', year: 2016, link: 'https://doi.org/10.1145/2851581.2892305', image: 'photos/papers/game/sc2-stations.jpg', topics: ['game'],
+      },
     ],
   },
 
